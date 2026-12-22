@@ -326,9 +326,9 @@ test('他的世界里没有人类：素材里没有，自己画了会被体检�
   assert.match(require('../web/brain.js').doc(), /no humans/); assert.equal(K.story('被鼠标戳').script.title, '别戳啦');
 });
 
-test('灵感：正好 280 个，不重复，翻完一轮才重来', () => {
-  const I = require('../web/ideas.js'); assert.equal(I.ALL.length, 280); assert.equal(new Set(I.ALL).size, 280);
+test('灵感：正好 300 个，不重复，翻完一轮才重来', () => {
+  const I = require('../web/ideas.js'); assert.equal(I.ALL.length, 300); assert.equal(new Set(I.ALL).size, 300);
   const shown = new Set(PRE.map(p => p.prompt.replace(/^Clawd /, ''))); for (const q of I.ALL) assert.ok(!shown.has(q) && q.length <= 24, q);
-  const deal = I.dealer(), seen = []; for (let i = 0; i < 46; i++) { const six = deal(6); assert.equal(new Set(six).size, 6); seen.push(...six); } assert.equal(new Set(seen).size, 276);
-  const next = deal(6); assert.equal(new Set(next).size, 6); assert.equal(new Set([...seen, ...next]).size, 280);
+  const deal = I.dealer(), seen = []; for (let i = 0; i < 49; i++) { const six = deal(6); assert.equal(new Set(six).size, 6); seen.push(...six); } assert.equal(new Set(seen).size, 294);
+  const next = deal(6); assert.equal(new Set(next).size, 6); assert.equal(new Set([...seen, ...next]).size, 300);
 });
