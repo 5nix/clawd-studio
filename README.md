@@ -29,7 +29,7 @@ npm start
 ## 用法三：命令行（接 API）
 
 ```bash
-node bin/clawd.js make "骑着扫把送信，信掉了赶紧去捡" --deep
+node bin/clawd.js make "骑着扫把送信，信掉了赶紧去捡"
 ```
 
 全部命令看 `node bin/clawd.js help`。

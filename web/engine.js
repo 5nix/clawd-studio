@@ -389,6 +389,8 @@ function normalize(raw) {
       hands: ['L', 'R', 'both'].includes(p.hands) ? p.hands : p.hands === false || p.hands === 'none' ? null : lib.hands || null, tap: int(p.tap, lib.tap || 0, 0, 12), rest: p.rest == null ? !!lib.rest : !!p.rest,
       stiff: p.stiff == null ? !!lib.stiff : !!p.stiff, enter: ENTER.includes(p.enter) ? p.enter : null, exit: ENTER.includes(p.exit) ? p.exit : null,
       path: Array.isArray(p.path) ? p.path.filter(k => Array.isArray(k) && k.length >= 3).map(k => [num(k[0], 0, 0, nB), num(k[1], 0, -96, 96), num(k[2], 0, -96, 96)]).sort((a, b) => a[0] - b[0]) : null });
+    { const o = out.props[out.props.length - 1], k = o.path && o.path[0]; // 位置在 dx/dy 和 path 里各写了一遍：只算一次，不然会被推出画面
+      if (k) { if (Math.abs(o.dx) > 2 && Math.abs(k[1] - o.dx) <= 2) o.dx = 0; if (Math.abs(o.dy) > 2 && Math.abs(k[2] - o.dy) <= 2) o.dy = 0; } }
   }
   for (const f of (Array.isArray(s.fx) ? s.fx.slice(0, 30) : [])) {
     const t = typeof f === 'string' ? { t: f } : f || {};

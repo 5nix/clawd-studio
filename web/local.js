@@ -204,7 +204,7 @@
     const base = normalizeBase(cfg.base, cfg.kind);
     const model = (deep && cfg.deepModel) ? cfg.deepModel.trim() : cfg.model.trim();
     const key = String(cfg.key || '').trim();
-    const effort = !ignoreEffort && EFFORT_IDS.has(cfg.effort) ? cfg.effort : '';
+    const effort = ignoreEffort ? '' : cfg.effort && EFFORT_IDS.has(cfg.effort) ? cfg.effort : cfg.kind === 'anthropic' && /^claude-(opus|sonnet|haiku|fable)-5/.test(model) ? 'high' : ''; // 没选就让 Claude 多想一会儿：想得浅，剧本就单薄
     if (cfg.kind === 'anthropic') {
       const head = window.Brain && typeof window.Brain.doc === 'function' ? window.Brain.doc() : '';
       const split = head && prompt.startsWith(head);

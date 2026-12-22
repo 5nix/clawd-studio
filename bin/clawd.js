@@ -25,7 +25,7 @@ const HELP = `Clawd 片场
   --bg 颜色           如 #ffffff；写 none 强制透明
   --frame 10          png/svg 取第几帧（每秒 24 帧）
   --prompt "一句话"   render --save 时记下原话
-  --deep              精细：体检没过就重排一遍
+  --no-deep           不自查（默认体检没过就重拍一遍）
   --save              render/local 时也存进“我的作品”（make/edit/look 默认存，--no-save 关掉）`;
 const die = m => { console.error(m); process.exit(1); };
 
@@ -51,7 +51,7 @@ async function main() {
   const model = async (job, prompt) => {
     const cfg = config(); if (!cfg.ready) die(cfg.why); let last = 0; const t0 = Date.now(), tty = process.stderr.isTTY;
     console.error(`${cfg.model} 正在写剧本…`);
-    const s = await S.generate(cfg, { ...job, deep: !!o.deep }, { onPhase: m => console.error(m), onText: t => { if (tty && Date.now() - last > 300) { last = Date.now(); process.stderr.write(`\r已写 ${t.length} 字符，${Math.round((last - t0) / 1000)} 秒 `); } } });
+    const s = await S.generate(cfg, { ...job, deep: o.deep !== false }, { onPhase: m => console.error(m), onText: t => { if (tty && Date.now() - last > 300) { last = Date.now(); process.stderr.write(`\r已写 ${t.length} 字符，${Math.round((last - t0) / 1000)} 秒 `); } } });
     if (tty) process.stderr.write('\n'); finish(s, prompt, o.save !== false);
   };
   switch (cmd) {

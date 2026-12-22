@@ -35,7 +35,9 @@ test('导出六种格式', () => {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'clawd-')), fs6 = S.exportAll(PRE[4].script, path.join(d, 'a'), { formats: S.FORMATS }); assert.equal(fs6.length, 6);
   assert.equal(fs.readFileSync(fs6[0]).subarray(0, 6).toString(), 'GIF89a'); assert.equal(fs.readFileSync(fs6[1]).readUInt32BE(16), 960); assert.match(fs.readFileSync(fs6[2], 'utf8'), /^<svg/);
 });
-test('所有示例和作品都没有体检问题', () => { const dir = path.join(__dirname, '..', 'works'); for (const s of [...PRE.map(p => p.script), ...fs.readdirSync(dir).filter(f => f.endsWith('.json')).map(f => JSON.parse(fs.readFileSync(path.join(dir, f))).script)]) { const c = S.check(s); assert.deepEqual([...c.warn, ...c.life], [], s.title); } });
+// 笑点就是盖住眼睛、或东西本来就小的几部，逐条写明；新片不要随手往里加
+const MEANT = { 披萨盖头: '眼睛', 爆米花失控: '眼睛', 泡温泉: '眼睛', 珍珠堵住啦: '太小', 按下葫芦起了瓢: '太小', 烤棉花糖: '太小', '递归：走进更小的自己': '太小' };
+test('所有示例和作品都没有体检问题', () => { const dir = path.join(__dirname, '..', 'works'); for (const s of [...PRE.map(p => p.script), ...fs.readdirSync(dir).filter(f => f.endsWith('.json')).map(f => JSON.parse(fs.readFileSync(path.join(dir, f))).script)]) { const c = S.check(s), life = c.lifeZh.filter(x => !(MEANT[s.title] && x.includes(MEANT[s.title]))); assert.deepEqual([...c.warn, ...life], [], s.title); } });
 test('网页服务：存取作品、生成、挡住外站', async () => {
   const f = await fake([GOOD]), srv = await serve(config(env.anthropic(f.url)), { port: 0 }), u = 'http://127.0.0.1:' + srv.address().port, H = { 'x-clawd': '1' };
   assert.equal((await fetch(u + '/api/generate', { method: 'POST', body: '{}' })).status, 403); assert.equal((await fetch(u + '/..%2f..%2fpackage.json')).status, 404); assert.equal((await fetch(u + '/')).status, 200);
@@ -337,4 +339,19 @@ test('小剧场：每一幕都能渲染，常见状态至少三幕', () => {
   const T = require('../web/theater.js'), C = require('../web/engine.js');
   for (const k in T.SC) for (const c of T.SC[k]) { const r = C.render(T.dress(c, T.ROOMS[k])); assert.deepEqual(r.warn, [], k); assert.ok(r.bg, k); }
   for (const k of ['think', 'act', 'draw', 'beats']) assert.ok(T.SC[k].length >= 3, k);
+});
+
+test('位置写了两遍只算一次；配角跑出画面体检会报', () => {
+  const C = require('../web/engine.js'), L = require('../web/life.js'), duck = (p, n = 13) => ({ beats: Array.from({ length: 6 }, () => ({ ms: 500 })), props: [{ s: 'duck', at: 'world', dx: n, enter: 'cut', ...p }] });
+  const g = s => C.render(s).frames.map(f => f.join('')).join('|'), off = s => L.check(C, s).zh.includes('东西跑到画面外了');
+  assert.equal(g(duck({ path: [[0, 13, 0], [5, 13, 0]] })), g(duck({ dx: undefined, path: [[0, 13, 0], [5, 13, 0]] })));
+  assert.notEqual(g(duck({ path: [[0, 0, 0], [5, 0, 0]] })), g(duck({ dx: undefined, path: [[0, 0, 0], [5, 0, 0]] }))); // 从原地起步的相对路线照旧
+  assert.ok(off(duck({}, 28))); assert.ok(!off(duck({})));
+});
+
+test('Claude 官方接口默认多想一会儿，别家服务不擅自加参数', () => {
+  const { config, request } = require('../lib/llm.js'), b = e => request(config(e), { prompt: 'x' }).body;
+  assert.deepEqual(b({ ANTHROPIC_API_KEY: 'k' }).output_config, { effort: 'high' });
+  assert.equal(b({ OPENAI_API_KEY: 'k', CLAWD_MODEL: 'm' }).reasoning_effort, undefined);
+  assert.equal(b({ OPENAI_API_KEY: 'k', CLAWD_MODEL: 'm', CLAWD_EFFORT: 'low' }).reasoning_effort, 'low');
 });

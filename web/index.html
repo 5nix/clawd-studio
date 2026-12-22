@@ -9,7 +9,7 @@
 <meta name="claude:search" content="Clawd 动画生成器，像素动画工作室。输入一句话，Claude 编排动作、道具和特效，生成 Clawd（Claude Code 吉祥物）的像素动画或造型，可继续修改，导出 GIF、PNG、SVG 和精灵图。页面像一个橙色片场：输入框是场记板，动画在监视器里播放，下面是一卷可逐帧点选的胶片和示例片库。Clawd animation maker, pixel sprite generator.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap">
-<style>:root{color-scheme:light dark;--bg:light-dark(#faf6ee,#1b1614);--ink:light-dark(#141413,#f5efe4);--soft:light-dark(#66605a,#b9aea1);--set:light-dark(#d97757,#7a3b29);--setink:light-dark(#141413,#fbf1e6);--setsh:light-dark(#bf694d,#5b2a1c);--stage:light-dark(#bcd1ca,#2c443e);--stageink:light-dark(#141413,#f5f3ec);--line:light-dark(#dcd3c4,#443a34);--field:light-dark(#fff,#2a221e);--acc:#d97757;--accink:#141413;--sun:#f2c977;--blk:#141413;--chalk:#faf6ee}
+<style>:root{color-scheme:light dark;--ck1:light-dark(#fff,#3b3734);--ck2:light-dark(#f3efe8,#423e3b);--clear:conic-gradient(var(--ck2) 25%,var(--ck1) 0 50%,var(--ck2) 0 75%,var(--ck1) 0) 0 0/16.6667% 16.6667%;--bg:light-dark(#faf6ee,#1b1614);--ink:light-dark(#141413,#f5efe4);--soft:light-dark(#66605a,#b9aea1);--set:light-dark(#d97757,#7a3b29);--setink:light-dark(#141413,#fbf1e6);--setsh:light-dark(#bf694d,#5b2a1c);--stage:light-dark(#bcd1ca,#2c443e);--stageink:light-dark(#141413,#f5f3ec);--line:light-dark(#dcd3c4,#443a34);--field:light-dark(#fff,#2a221e);--acc:#d97757;--accink:#141413;--sun:#f2c977;--blk:#141413;--chalk:#faf6ee}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -44,7 +44,7 @@ header a{font-weight:700;text-decoration:none;padding:10px 0;border-bottom:3px s
 #hero{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:clamp(24px,4vw,60px);align-items:start}
 /* 监视器 */
 #mon{background:var(--blk);color:var(--chalk);padding:12px 12px 10px;clip-path:polygon(0 8px,4px 8px,4px 4px,8px 4px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 4px) calc(100% - 8px),calc(100% - 4px) calc(100% - 4px),calc(100% - 8px) calc(100% - 4px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 8px),0 calc(100% - 8px))}
-#screen{position:relative;background:var(--stage);aspect-ratio:1;width:min(100%,max(240px,62vh),600px);margin:auto;outline:2px solid #4b4742}
+#screen{position:relative;background:var(--clear);aspect-ratio:1;width:min(100%,max(240px,62vh),600px);margin:auto;outline:2px solid #4b4742}
 #view{width:100%;height:100%;cursor:pointer}
 #rec{position:absolute;left:0;bottom:-46px;white-space:nowrap;padding:2px 0;background:var(--blk);color:var(--chalk);font-weight:700;font-size:14px;visibility:hidden}
 #rec::before{content:"";display:inline-block;width:10px;height:10px;background:#e2574c;margin-right:7px;animation:blink 1s steps(2) infinite}
@@ -106,8 +106,8 @@ label.ck input{width:20px;height:20px;accent-color:var(--acc);margin:0}
 #reel{position:relative;margin-inline:calc(-1*max(4vw,16px));padding-block:30px;--h:0px;background:linear-gradient(90deg,transparent 0 10px,light-dark(#faf6ee,#a4563f) 10px 24px,transparent 24px) var(--h) 9px/34px 12px repeat-x,linear-gradient(90deg,transparent 0 10px,light-dark(#faf6ee,#a4563f) 10px 24px,transparent 24px) var(--h) calc(100% - 9px)/34px 12px repeat-x}
 #reel{cursor:grab;touch-action:pan-y;user-select:none}#reel:active{cursor:grabbing}
 #strip{position:relative;height:100px;overflow:hidden}
-#strip canvas{position:absolute;left:0;top:4px;width:92px;height:92px;background:var(--stage);will-change:transform}
-#gate{position:absolute;left:50%;top:50%;width:120px;height:120px;margin:-60px;background:var(--stage);outline:5px solid var(--acc);box-shadow:0 0 0 11px var(--blk);pointer-events:none}
+#strip canvas{position:absolute;left:0;top:4px;width:92px;height:92px;background:var(--clear);will-change:transform}
+#gate{position:absolute;left:50%;top:50%;width:120px;height:120px;margin:-60px;background:var(--clear);outline:5px solid var(--acc);box-shadow:0 0 0 11px var(--blk);pointer-events:none}
 #out{justify-content:space-between;gap:12px 24px}
 #film button:not(.go):hover:not(:disabled),#film select:hover{background:var(--chalk);color:var(--blk)}
 #film .go{box-shadow:0 4px 0 #8e4630}
@@ -125,7 +125,7 @@ label.ck input{width:20px;height:20px;accent-color:var(--acc);margin:0}
 .card{position:relative}
 .card>button:first-child{display:block;width:100%;padding:0;border:0;text-align:left;font-weight:400}
 .card>button:first-child:hover{background:none;color:inherit}
-.card canvas{width:100%;aspect-ratio:1;background:var(--stage)}
+.card canvas{width:100%;aspect-ratio:1}
 .card>button:first-child:hover canvas{box-shadow:0 0 0 4px var(--acc)}
 .card.now canvas{box-shadow:0 0 0 4px var(--ink)}
 .card b{display:block;margin-top:10px;font-size:16px;line-height:1.35}
@@ -211,7 +211,7 @@ nav{display:flex;gap:24px}
       <textarea id="ask" maxlength="600" aria-label="描述你想要的 Clawd 动画"></textarea>
       <div class="row">
         <button id="make" class="go">开拍！</button><button id="stop" hidden>停</button><button id="look" hidden>让它自己挑毛病</button>
-        <label class="ck"><input type="checkbox" id="deep">拍完自查，不行就重拍</label>
+        <label class="ck"><input type="checkbox" id="deep" checked>拍完自查，不行就重拍</label>
         <span id="hist" hidden><button id="undo" class="ic" aria-label="上一版"><svg viewBox="0 0 12 12" width="20" height="20" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M7 0h2v3h-2zM5 2h2v3h-2zM3 4h2v4h-2zM5 7h2v3h-2zM7 9h2v3h-2z"/></svg></button><span id="take" aria-label="版本"></span><button id="redo" class="ic" aria-label="下一版"><svg viewBox="0 0 12 12" width="20" height="20" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M3 0h2v3h-2zM5 2h2v3h-2zM7 4h2v4h-2zM5 7h2v3h-2zM3 9h2v3h-2z"/></svg></button></span>
       </div>
       <p id="msg" role="status" aria-live="polite"></p>

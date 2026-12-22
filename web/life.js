@@ -46,6 +46,13 @@ function check(C, script) {
     if (bgc) { const near = px.filter(c => { const h = (script.colors || {})[c] || C.PAL[c]; return h && hex(h).reduce((s, n, i) => s + Math.abs(n - bgc[i]), 0) < 48; }).length; if (near / px.length > .8) mud.push(k); } }
   if (tiny.length) add(`your sprite ${tiny.join(', ')} is under 5 px, nobody can tell what it is: draw it 7-12 px or use a library sprite`, '自画道具太小');
   if (mud.length) add(`your sprite ${mud.join(', ')} has nearly the same colour as the background: give it a light tone or change the set`, '自画道具和背景糊在一起');
+  // 场上的东西大半时间在画面外：观众看不到的配角等于没有
+  const nB = (script.beats || []).length, gone = {}, seen = {}, N = C.normalize(script).script;
+  for (const S of N.props) { const p = S, sp = N.sprites[p.s] || C.SPR[p.s], w = sp && Math.max(...(sp.frames || sp)[0].map(r => r.length)); if (!w || S.at !== 'world' || w > 40) continue; const a = S.from, b = Math.max(S.from, S.to);
+    for (let i = a; i <= b && i < nB; i++) { const K = S.path; let x = S.dx; if (K) { let u = K[0], v = K[0]; for (let j = 0; j < K.length; j++) if (K[j][0] <= i + .5) { u = K[j]; v = K[j + 1] || K[j]; } x += u[1] + (v[1] - u[1]) * (v[0] > u[0] ? Math.min(1, Math.max(0, (i + .5 - u[0]) / (v[0] - u[0]))) : 0); }
+      const vis = Math.min(24, x + w / 2) - Math.max(-24, x - w / 2), ms = +script.beats[i].ms || 330; seen[p.s] = (seen[p.s] || 0) + ms; if (vis < w * .6) gone[p.s] = (gone[p.s] || 0) + ms; } }
+  const off = Object.keys(gone).filter(k => gone[k] > 1200 && gone[k] > seen[k] * .5);
+  if (off.length) add(`${off.join(', ')} stands outside the picture most of the time: the stage is only 48 wide, at "world" keep dx between -17 and 17`, '东西跑到画面外了');
   let say = 0, long = 0; for (const b of script.beats || []) { if (b && b.say != null) say = b.say ? 0.001 : 0; if (say) { say += +b.ms || 500; long = Math.max(long, say); } }
   if (long > 2500) add('the speech bubble stays up too long: clear it with "say":"" on the next beat', '气泡挂太久');
   return { ...m, en, zh };

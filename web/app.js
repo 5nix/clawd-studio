@@ -172,7 +172,7 @@ async function run(mode) {
   lock(true); TH.reset(busy.k = mode === 'look' ? 'watch' : 'think'); const scene = (k, n) => { if (busy) busy.k = k; TH.to(k, n); }; ctl = new AbortController(); const t0 = Date.now(); let phase = mode === 'look' ? 'Clawd 正在看回放' : 'Clawd 正在构思';
   const timer = setInterval(() => say(`${phase}… ${Math.round((Date.now() - t0) / 1000)} 秒`), 500);
   try {
-    const opt = { modelTier: $('deep').checked ? 'complex' : 'default', cache: false, signal: ctl.signal, onText: ({ text, thinking }) => {
+    const opt = { modelTier: 'default', effort: 'high', cache: false, signal: ctl.signal, onText: ({ text, thinking }) => {
       if (thinking && !text) { if (phase !== 'Clawd 正在深度思考') { phase = 'Clawd 正在深度思考'; scene('think'); say(`${phase}… ${Math.round((Date.now() - t0) / 1000)} 秒`); } return; }
       const n = (text.match(/"ms"|"do"|"use"/g) || []).length;
       if (/"beats"/.test(text)) { phase = `正在排第 ${n} 拍`; scene('beats', n); }
@@ -185,9 +185,9 @@ async function run(mode) {
     if (!s || !Array.isArray(s.beats) || !s.beats.length) throw { code: 'invalid_json' };
     C.render(s); // 先试渲染，出错不影响当前作品
     let life = Life.check(C, s);
-    if (mode === 'new' && $('deep').checked && life.en.length) { // 精细模式：体检不过关就让它再演一遍
+    if (mode === 'new' && $('deep').checked && life.en.length) { // 自查：体检不过关就让它重拍一遍
       phase = `第一版${life.zh[0]}，正在重排`; scene('redo');
-      try { let s2 = await sample.json(Brain.buildPrompt(goal, s, true, life.en, true), { ...opt, onText: undefined }); if (Array.isArray(s2)) s2 = s2[0]; if (s2 && Array.isArray(s2.beats) && s2.beats.length) { C.render(s2); const l2 = Life.check(C, s2); if (l2.en.length <= life.en.length) { s = s2; life = l2; } } }
+      try { let s2 = await sample.json(Brain.buildPrompt(goal, s, true, life.en, true), { ...opt, modelTier: 'complex', onText: undefined }); if (Array.isArray(s2)) s2 = s2[0]; if (s2 && Array.isArray(s2.beats) && s2.beats.length) { C.render(s2); const l2 = Life.check(C, s2); if (l2.en.length <= life.en.length) { s = s2; life = l2; } } }
       catch (e) { if (e && e.code === 'cancelled') throw e; } // 第二遍失败就用第一版
     }
     lock(false); push(s, name); $('ask').value = ''; setMode('edit'); finale('done'); PAL.play('yay'); save(name, s); say(mode === 'look' ? '挑完了，重拍了一版。' : life.zh.length > 1 ? `拍好了，不过${life.zh.slice(0, 2).join('、')}。可以“让它自己挑毛病”。` : '好，过！');
