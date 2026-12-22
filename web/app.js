@@ -33,7 +33,7 @@ function show() {
   const cur = hist[at]; R = C.render(cur.script); t = 0; outro = null;
   $('name').textContent = R.title; $('json').value = JSON.stringify(cur.script, null, 1);
   groups = []; let n = 0; C.merge(R.frames).forEach(m => { groups.push({ i: n, n: m.n }); n += m.n; });
-  fresh(); pos = 0; $('seek').max = R.frames.length - 1; $('take').textContent = `${at + 1} / ${hist.length}`; $('hist').hidden = hist.length < 2; $('mname').textContent = R.title; mark(); $('undo').disabled = at <= 0; $('redo').disabled = at >= hist.length - 1; draw();
+  fresh(); pos = 0; $('take').textContent = `${at + 1} / ${hist.length}`; $('hist').hidden = hist.length < 2; $('mname').textContent = R.title; mark(); $('undo').disabled = at <= 0; $('redo').disabled = at >= hist.length - 1; draw();
 }
 // 胶片：一整条匀速流过，首尾相接；正中固定的放映窗里就是正在放的画面
 const CELL = 98, PER = 0.42; let thumbs = [], slots = [], pos = 0, drag = null; const wrap = (k, n) => ((k % n) + n) % n;
@@ -59,20 +59,26 @@ addEventListener('pointermove', e => { if (!drag) return; if (Math.abs(e.clientX
 addEventListener('pointerup', e => { const g = drag; drag = null; if (g && !g.moved) { const b = $('strip').getBoundingClientRect(), d = Math.round((e.clientX - b.left - b.width / 2) / CELL); if (d) slide((Math.round(pos) + d - pos) * CELL); else setPlay(!playing); } });
 addEventListener('pointercancel', () => { drag = null; });
 $('reel').addEventListener('wheel', e => { if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; e.preventDefault(); slide(e.deltaX); }, { passive: false });
+const dark = c => { const h = /^#[0-9a-f]{6}$/i.test(c || '') ? [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)) : null; return h ? h[0] * .3 + h[1] * .59 + h[2] * .11 < 128 : null; };
+let worn = '';
+function scene0(sky, r) { // 片子的天和地铺满整个上半页，字色跟着深浅换
+  const land = r.pal['~'] || '', key = sky + '|' + land; if (key === worn) return; worn = key;
+  const st = $('top').style, put = (k, v) => v ? st.setProperty(k, v) : st.removeProperty(k), ink = c => dark(c) === null ? '' : dark(c) ? '#faf6ee' : '#141413';
+  put('--set', sky); put('--setink', ink(sky)); put('--floor', land); put('--floorink', ink(land));
+}
 function draw() {
   if (busy || outro) return;
-  paint($('view'), R, Math.floor(t) % R.frames.length, back()); $('screen').style.background = back() || '';
+  paint($('view'), R, Math.floor(t) % R.frames.length, back()); scene0(back(), R);
   const f = Math.floor(t) % R.frames.length; reel(); paint($('gate'), R, f, back());
-  $('seek').value = f; $('seek').style.setProperty('--p', f / Math.max(1, R.frames.length - 1) * 100 + '%');
 }
 function setPlay(v) { outro = null; playing = v; $('play').classList.toggle('on', v); $('play').setAttribute('aria-label', v ? '暂停' : '播放'); }
 function push(script, prompt, keep) { hist = hist.slice(0, at + 1); hist.push({ script, prompt }); if (hist.length > 40) hist.shift(); at = hist.length - 1; if (!keep) setPlay(!still); show(); }
 
 const TH = ClawdTheater.Theater(C); let outro = null; // 生成时的小剧场；outro 是收尾的一小段
 const finale = k => { if (!still) outro = { r: TH.clip(k), f: 0 }; };
-const onSet = (r, i, w) => { // 监视器和胶片放映窗一起演；换屋子时黑幕往两边拉开
-  for (const id of ['view', 'gate']) { const cv = $(id); paint(cv, r, i, r.bg); if (w) { const x = cv.getContext('2d'), n = Math.round(w * 24) * cv.width / 48; x.fillStyle = '#141413'; x.fillRect(0, 0, n, cv.height); x.fillRect(cv.width - n, 0, n, cv.height); } }
-  $('screen').style.background = r.bg || '';
+const onSet = (r, i, w) => { // 舞台和胶片放映窗一起演；换屋子时从中间往两边露出来
+  for (const id of ['view', 'gate']) { const cv = $(id); paint(cv, r, i, r.bg); if (w) { const x = cv.getContext('2d'), n = Math.round(w * 24) * cv.width / 48; x.fillStyle = r.bg || '#141413'; x.fillRect(0, 0, n, cv.height * 44 / 48); x.fillRect(cv.width - n, 0, n, cv.height * 44 / 48); } }
+  scene0(r.bg, r);
 };
 function skit() { // 演一格；减少动态效果时每个状态只放一张定格
   if (still) { if (busy.k !== busy.shown) { busy.shown = busy.k; const r = TH.clip(busy.k); onSet(r, Math.floor(r.frames.length * .6), 0); $('name').textContent = TH.room(busy.k); } return; }
@@ -211,7 +217,6 @@ $('ask').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposi
 // —— 控制 ——
 $('play').onclick = $('view').onclick = () => setPlay(!playing);
 const step = d => { setPlay(false); const f = Math.floor(t) % R.frames.length, k = groups.findIndex(g => f >= g.i && f < g.i + g.n), g = groups[(k + d + groups.length) % groups.length]; t = g.i; draw(); };
-$('seek').oninput = e => { setPlay(false); t = +e.target.value; draw(); };
 addEventListener('keydown', e => { if (busy || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input,textarea,select,button,a,[role=dialog]')) return; if (e.key === ' ') { e.preventDefault(); setPlay(!playing); } else if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1); });
 $('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
 $('undo').onclick = () => { at--; show(); }; $('redo').onclick = () => { at++; show(); };

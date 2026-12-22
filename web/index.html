@@ -7,10 +7,10 @@
 <meta name="description" content="一句话生成 Clawd 像素动画。支持浏览器直连 API Key 或本地运行，编排动作、道具和特效，导出 GIF、PNG、SVG 和精灵图。">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="alternate" type="text/plain" href="/llms.txt" title="AI Agent Instructions">
-<meta name="claude:search" content="Clawd 动画生成器，像素动画工作室。输入一句话，Claude 编排动作、道具和特效，生成 Clawd（Claude Code 吉祥物）的像素动画或造型，可继续修改，导出 GIF、PNG、SVG 和精灵图。页面像一个橙色片场：输入框是场记板，动画在监视器里播放，下面是一卷可逐帧点选的胶片和示例片库。Clawd animation maker, pixel sprite generator.">
+<meta name="claude:search" content="Clawd 动画生成器，像素动画工作室。输入一句话，Claude 编排动作、道具和特效，生成 Clawd（Claude Code 吉祥物）的像素动画或造型，可继续修改，导出 GIF、PNG、SVG 和精灵图。页面像一个片场：输入框是场记板，Clawd 直接站在页面上演，下面是一卷可逐帧点选的胶片和示例片库。Clawd animation maker, pixel sprite generator.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap">
-<style>:root{color-scheme:light dark;--ck1:light-dark(#fff,#3b3734);--ck2:light-dark(#f3efe8,#423e3b);--clear:conic-gradient(var(--ck2) 25%,var(--ck1) 0 50%,var(--ck2) 0 75%,var(--ck1) 0) 0 0/16.6667% 16.6667%;--bg:light-dark(#faf6ee,#1b1614);--ink:light-dark(#141413,#f5efe4);--soft:light-dark(#66605a,#b9aea1);--set:light-dark(#d97757,#7a3b29);--setink:light-dark(#141413,#fbf1e6);--setsh:light-dark(#bf694d,#5b2a1c);--stage:light-dark(#bcd1ca,#2c443e);--stageink:light-dark(#141413,#f5f3ec);--line:light-dark(#dcd3c4,#443a34);--field:light-dark(#fff,#2a221e);--acc:#d97757;--accink:#141413;--sun:#f2c977;--blk:#141413;--chalk:#faf6ee}
+<style>:root{color-scheme:light dark;--bg:light-dark(#faf6ee,#1b1614);--ink:light-dark(#141413,#f5efe4);--soft:light-dark(#66605a,#b9aea1);--set:var(--bg);--setink:var(--ink);--floor:transparent;--floorink:var(--setink);--stage:light-dark(#bcd1ca,#2c443e);--stageink:light-dark(#141413,#f5f3ec);--line:light-dark(#dcd3c4,#443a34);--field:light-dark(#fff,#2a221e);--acc:#d97757;--accink:#141413;--sun:#f2c977;--blk:#141413;--chalk:#faf6ee}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -33,40 +33,36 @@ button.ic{width:44px;padding:0;display:grid;place-items:center;flex:none}
 canvas{image-rendering:pixelated;display:block}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 /* 片场 */
-#top{background:var(--set);color:var(--setink);padding-bottom:clamp(28px,4vw,52px)}
+/* 整个上半页就是舞台：天和地跟着片子换 */
+#top{position:relative;isolation:isolate;overflow:clip;background:var(--set);color:var(--setink);transition:background-color .3s steps(5);padding-bottom:clamp(28px,4vw,52px)}
 header{display:flex;align-items:center;gap:8px 26px;padding:16px 0 clamp(14px,2.2vw,30px)}
 h1{margin:0 auto 0 0;line-height:0}
-#logo{height:clamp(34px,4.4vw,52px);width:auto}#logo .sh{fill:var(--setsh)}
+#logo{height:clamp(34px,4.4vw,52px);width:auto}#logo .sh{fill:var(--acc)}
 header a{font-weight:700;text-decoration:none;padding:10px 0;border-bottom:3px solid transparent}header a:hover{border-color:currentColor}
-#menu-btn{display:inline-flex;align-items:center;gap:8px;background:var(--blk);color:var(--chalk);border-color:var(--blk)}
+#menu-btn{display:inline-flex;align-items:center;gap:8px}
 #menu-btn:hover:not(:disabled){background:var(--sun);color:var(--blk);border-color:var(--blk)}
 #menu-tag{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #menu-dot{width:8px;height:8px;background:var(--acc);flex:none}#menu-btn.ready #menu-dot{background:#9dbb78}
 #hero{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:clamp(24px,4vw,60px);align-items:start}
-/* 监视器 */
-#mon{background:var(--blk);color:var(--chalk);padding:12px 12px 10px;clip-path:polygon(0 8px,4px 8px,4px 4px,8px 4px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 4px) calc(100% - 8px),calc(100% - 4px) calc(100% - 4px),calc(100% - 8px) calc(100% - 4px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 8px),0 calc(100% - 8px))}
-#screen{position:relative;background:var(--clear);aspect-ratio:1;width:min(100%,max(240px,62vh),600px);margin:auto;outline:2px solid #4b4742}
+/* 舞台：没有框，他直接站在页面上 */
+#screen{position:relative;aspect-ratio:1;width:min(100%,max(240px,66vh),640px);margin:auto}
+#screen::before{content:"";position:absolute;z-index:-1;left:-100vw;width:300vw;top:91.6667%;height:2400px;background:var(--floor);transition:background-color .3s steps(5)}
 #view{width:100%;height:100%;cursor:pointer}
-#rec{position:absolute;left:0;bottom:-46px;white-space:nowrap;padding:2px 0;background:var(--blk);color:var(--chalk);font-weight:700;font-size:14px;visibility:hidden}
+#now{position:relative;justify-content:space-between;gap:4px 14px;width:min(100%,max(240px,66vh),640px);margin:6px auto 0;color:var(--floorink)}
+#name{font-weight:900;font-size:22px;flex:1 1 7em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rec{display:none;font-weight:700;font-size:15px}
 #rec::before{content:"";display:inline-block;width:10px;height:10px;background:#e2574c;margin-right:7px;animation:blink 1s steps(2) infinite}
-.rolling #rec{visibility:visible}
+.rolling #rec{display:block}.rolling #sws{display:none}
 @keyframes blink{50%{opacity:0}}
-#mon button,#mon select{border-color:transparent}
-#mon button:hover:not(:disabled){background:var(--chalk);color:var(--blk)}
 button.ic span,button.ic svg{display:block}
-#ctl{gap:4px;padding-top:8px;flex-wrap:nowrap}
 #play .b,#play.on .a{display:none}#play.on .b{display:block}
-#seek{-webkit-appearance:none;appearance:none;flex:1;height:44px;margin:0 6px;background:linear-gradient(var(--acc) 0 0) 0/var(--p,0%) 8px no-repeat,linear-gradient(#4b4742 0 0) center/100% 8px no-repeat;cursor:pointer}
-#seek::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:24px;background:var(--chalk)}
-#seek::-moz-range-thumb{width:12px;height:24px;background:var(--chalk);border:0;border-radius:0}
-#now{justify-content:space-between;gap:4px 14px;padding:0 6px}
-#name{font-weight:900;font-size:18px;flex:1 1 7em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #sws{gap:0;flex-wrap:nowrap}
-#mon .sw{width:32px;min-height:44px;padding:0;background:none}
-.sw i{display:block;width:22px;height:22px;margin:auto;outline:2px solid #6b655d}
-.sw[aria-pressed=true] i{outline:3px solid var(--acc)}
-.sw.t i{background:conic-gradient(#b9b4a8 25%,#fff 0 50%,#b9b4a8 0 75%,#fff 0) 0 0/11px 11px}
-#ctl,#sws,#strip{transition:opacity .2s steps(3)}.rolling #ctl,.rolling #sws{visibility:hidden}.rolling #strip{opacity:.12}
+#sws .sw{width:32px;min-height:44px;padding:0;border:0;background:none}
+.sw i{display:block;width:20px;height:20px;margin:auto;outline:2px solid color-mix(in srgb,currentColor 35%,transparent)}
+.sw[aria-pressed=true] i{outline:3px solid currentColor}
+.sw.t i{background:conic-gradient(#b9b4a8 25%,#fff 0 50%,#b9b4a8 0 75%,#fff 0) 0 0/10px 10px}
+#ctl{gap:2px}#ctl button,#ctl select{border-color:transparent}
+#ctl,#strip{transition:opacity .2s steps(3)}.rolling #ctl{visibility:hidden}.rolling #strip{opacity:.12}
 /* 场记板 */
 #say{position:relative;padding-top:190px}
 #spot{position:absolute;right:0;top:0;width:192px;height:192px;fill:var(--sun)}
@@ -75,7 +71,7 @@ button.ic span,button.ic svg{display:block}
 #pal{position:absolute;right:40px;bottom:28px;width:112px;height:68px;padding:0;border:0;background:none;min-height:0}
 #pal:hover:not(:disabled){background:none}
 #pal canvas{position:absolute;left:50%;bottom:-16px;width:192px;height:192px;margin-left:-96px;pointer-events:none}
-#slate{background:var(--blk);color:var(--chalk);padding:0 18px 12px}
+#slate{outline:2px solid color-mix(in srgb,var(--setink) 30%,transparent);background:var(--blk);color:var(--chalk);padding:0 18px 12px}
 #slate::before{content:"";display:block;height:28px;margin:0 -18px 10px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23faf9f5' d='M7 0h8v1h-8zM6 1h8v1h-8zM5 2h8v1h-8zM4 3h8v1h-8zM3 4h8v1h-8zM2 5h8v1h-8zM1 6h8v1h-8zM0 7h8v1h-8z'/%3E%3C/svg%3E") 28px 0/56px 28px;transform:scaleX(-1)}
 #mode{display:flex;gap:22px;margin-bottom:8px}
 #slate #mode button{border:0;border-bottom:4px solid transparent;padding:0;min-height:44px;color:#a59d92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -97,7 +93,7 @@ label.ck input{width:20px;height:20px;accent-color:var(--acc);margin:0}
 .msg-link{min-height:0;padding:0 2px;margin-left:6px;border:0;border-bottom:2px solid currentColor;display:inline;line-height:1.2}
 #idea{display:flex;gap:8px;margin-top:16px;align-items:stretch}
 #chips{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-#chips button{border:0;background:light-dark(#e9947a,#93503c);color:var(--setink);font-weight:500;font-size:14px;line-height:1.35;padding:7px 12px;text-align:left}
+#chips button{border:0;background:light-dark(#fff,#2f2621);color:var(--ink);box-shadow:inset 0 0 0 2px light-dark(#e4dccd,#443a34);font-weight:500;font-size:14px;line-height:1.35;padding:7px 12px;text-align:left}
 #chips button:hover:not(:disabled){background:var(--sun);color:var(--blk)}
 #more{flex:none;width:52px;padding:0;border:0;background:var(--sun);color:var(--blk);display:grid;place-items:center}
 #more:hover:not(:disabled){background:var(--blk);color:var(--chalk)}
@@ -107,8 +103,8 @@ label.ck input{width:20px;height:20px;accent-color:var(--acc);margin:0}
 #reel{position:relative;margin-inline:calc(-1*max(4vw,16px));padding-block:30px;--h:0px;background:linear-gradient(90deg,transparent 0 10px,light-dark(#faf6ee,#a4563f) 10px 24px,transparent 24px) var(--h) 9px/34px 12px repeat-x,linear-gradient(90deg,transparent 0 10px,light-dark(#faf6ee,#a4563f) 10px 24px,transparent 24px) var(--h) calc(100% - 9px)/34px 12px repeat-x}
 #reel{cursor:grab;touch-action:pan-y;user-select:none}#reel:active{cursor:grabbing}
 #strip{position:relative;height:100px;overflow:hidden}
-#strip canvas{position:absolute;left:0;top:4px;width:92px;height:92px;background:var(--clear);will-change:transform}
-#gate{position:absolute;left:50%;top:50%;width:120px;height:120px;margin:-60px;background:var(--clear);outline:5px solid var(--acc);box-shadow:0 0 0 11px var(--blk);pointer-events:none}
+#strip canvas{position:absolute;left:0;top:4px;width:92px;height:92px;background:var(--bg);will-change:transform}
+#gate{position:absolute;left:50%;top:50%;width:120px;height:120px;margin:-60px;background:var(--bg);outline:5px solid var(--acc);box-shadow:0 0 0 11px var(--blk);pointer-events:none}
 #out{justify-content:space-between;gap:12px 24px}
 #film button:not(.go):hover:not(:disabled),#film select:hover{background:var(--chalk);color:var(--blk)}
 #film .go{box-shadow:0 4px 0 #8e4630}
@@ -138,10 +134,10 @@ label.ck input{width:20px;height:20px;accent-color:var(--acc);margin:0}
 #spec svg{width:100%;display:block}
 #spec p{margin-top:12px;max-width:60ch}#spec a{font-weight:700}
 #spec small{font-size:14px}
-@media(max-width:900px){#hero{grid-template-columns:minmax(0,1fr);gap:18px}#say{padding-top:132px}#stick{top:106px}#spot{width:144px;height:144px;top:-6px}#pal{right:28px;width:88px;height:52px}#pal canvas{width:144px;height:144px;margin-left:-72px;bottom:-12px}#screen{width:min(100%,max(240px,52vh),460px)}header nav{display:none}}
+@media(max-width:900px){#hero{grid-template-columns:minmax(0,1fr);gap:18px}#say{padding-top:132px}#stick{top:106px}#spot{width:144px;height:144px;top:-6px}#pal{right:28px;width:88px;height:52px}#pal canvas{width:144px;height:144px;margin-left:-72px;bottom:-12px}#screen,#now{width:min(100%,max(240px,52vh),460px)}header nav{display:none}}
 nav{display:flex;gap:24px}
 @media(min-width:901px) and (max-height:800px){#say{padding-top:112px}#stick{top:86px}#spot{width:120px;height:120px;top:-8px}#pal{right:16px;width:88px;height:52px}#pal canvas{width:144px;height:144px;margin-left:-72px;bottom:-12px}#ask{min-height:84px}header{padding-bottom:16px}}
-@media(max-width:600px){header{padding-top:12px}#menu-tag{display:none}#chips{grid-template-columns:minmax(0,1fr)}#chips button:nth-child(n+5){display:none}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}#spec .in{grid-template-columns:minmax(0,1fr)}#libhead [role=tablist]{flex:1 0 100%}#find{width:auto;flex:1}#slate .row button:not(.ic){flex:1 1 auto;padding-inline:12px}#speed{display:none}#out{align-items:stretch}#gif{flex:1}}
+@media(max-width:600px){header{padding-top:12px}#menu-tag{display:none}#chips{grid-template-columns:minmax(0,1fr)}#chips button:nth-child(n+5){display:none}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}#spec .in{grid-template-columns:minmax(0,1fr)}#libhead [role=tablist]{flex:1 0 100%}#find{width:auto;flex:1}#slate .row button:not(.ic){flex:1 1 auto;padding-inline:12px}#out{align-items:stretch}#gif{flex:1}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 /* API 设置 */
 #api-backdrop{position:fixed;inset:0;z-index:80;background:rgba(20,20,19,.52)}
@@ -197,13 +193,8 @@ nav{display:flex;gap:24px}
 </header>
 <div id="hero">
   <div id="mon">
-    <div id="screen"><canvas id="view" width="960" height="960" role="img" aria-label="Clawd 动画舞台，点击播放或暂停"></canvas><span id="rec">拍摄中</span></div>
-    <div class="row" id="ctl">
-      <button id="prev" class="ic" aria-label="上一帧"><svg viewBox="0 0 12 12" width="20" height="20" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M1 1h2v10h-2zM9 1h2v10h-2zM7 2h2v8h-2zM5 4h2v4h-2z"/></svg></button><button id="play" class="ic" aria-label="播放"><span class="a"><svg viewBox="0 0 12 12" width="20" height="20" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M2 0h2v12h-2zM4 1h2v10h-2zM6 3h2v6h-2zM8 5h2v2h-2z"/></svg></span><span class="b"><svg viewBox="0 0 12 12" width="20" height="20" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M2 1h3v10h-3zM7 1h3v10h-3z"/></svg></span></button><button id="next" class="ic" aria-label="下一帧"><svg viewBox="0 0 12 12" width="20" height="20" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M9 1h2v10h-2zM1 1h2v10h-2zM3 2h2v8h-2zM5 4h2v4h-2z"/></svg></button>
-      <input id="seek" type="range" min="0" value="0" aria-label="播放位置">
-      <select id="speed" aria-label="播放速度"><option value="1">1×</option><option value=".5">0.5×</option><option value=".25">0.25×</option><option value="2">2×</option></select>
-    </div>
-    <div class="row" id="now"><span id="name"></span><span class="row" id="sws" role="group" aria-label="背景颜色"></span></div>
+    <div id="screen"><canvas id="view" width="960" height="960" role="img" aria-label="Clawd 动画舞台，点击播放或暂停"></canvas></div>
+    <div class="row" id="now"><span id="name"></span><span id="rec">拍摄中</span><span class="row" id="sws" role="group" aria-label="背景颜色"></span></div>
   </div>
   <div id="say">
     <svg id="spot" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true"><path d="M8 0h8v1h-8zM6 1h12v1h-12zM4 2h16v1h-16zM3 3h18v1h-18zM2 4h20v1h-20zM2 5h20v1h-20zM1 6h22v1h-22zM1 7h22v1h-22zM0 8h24v1h-24zM0 9h24v1h-24zM0 10h24v1h-24zM0 11h24v1h-24zM0 12h24v1h-24zM0 13h24v1h-24zM0 14h24v1h-24zM0 15h24v1h-24zM1 16h22v1h-22zM1 17h22v1h-22zM2 18h20v1h-20zM2 19h20v1h-20zM3 20h18v1h-18zM4 21h16v1h-16zM6 22h12v1h-12zM8 23h8v1h-8z"/></svg>
@@ -228,6 +219,10 @@ nav{display:flex;gap:24px}
   <div class="in">
     <div class="row" id="out">
       <div class="row"><button id="gif" class="go">带走 GIF</button><select id="size" aria-label="GIF 尺寸"><option value="10">480 px</option><option value="5">240 px</option><option value="16">768 px</option><option value="20">960 px</option></select></div>
+      <div class="row" id="ctl">
+      <button id="prev" class="ic" aria-label="上一帧"><svg viewBox="0 0 12 12" width="20" height="20" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M1 1h2v10h-2zM9 1h2v10h-2zM7 2h2v8h-2zM5 4h2v4h-2z"/></svg></button><button id="play" class="ic" aria-label="播放"><span class="a"><svg viewBox="0 0 12 12" width="20" height="20" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M2 0h2v12h-2zM4 1h2v10h-2zM6 3h2v6h-2zM8 5h2v2h-2z"/></svg></span><span class="b"><svg viewBox="0 0 12 12" width="20" height="20" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M2 1h3v10h-3zM7 1h3v10h-3z"/></svg></span></button><button id="next" class="ic" aria-label="下一帧"><svg viewBox="0 0 12 12" width="20" height="20" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M9 1h2v10h-2zM1 1h2v10h-2zM3 2h2v8h-2zM5 4h2v4h-2z"/></svg></button>
+      <select id="speed" aria-label="播放速度"><option value="1">1×</option><option value=".5">0.5×</option><option value=".25">0.25×</option><option value="2">2×</option></select>
+    </div>
       <div class="row"><button id="png">PNG</button><button id="svg">SVG</button><button id="sheet">精灵图</button><button id="open" aria-expanded="false" aria-controls="script">剧本</button></div>
     </div>
     <div id="script" hidden>

@@ -393,7 +393,7 @@ test('Frontend smoke check: web/app.js syntax valid, web/index.html links /llms.
   assert.ok(!/^\s*(import|export)\s/m.test(appSrc), 'web/app.js must remain a plain browser script');
   assert.match(html, /id="deep"\s+checked/);
   assert.match(html, /id="gate"/);
-  assert.match(html, /--clear:/);
+  assert.match(html, /--floor:/); // 舞台没有框，天和地铺满上半页
 });
 
 test('PR #1 final rules: transparent default bg and off-stage prop check in Worker API', async () => {
