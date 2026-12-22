@@ -117,6 +117,7 @@ function Theater(C) {
       return { r, i: f++, wipe: wipe ? wipe-- / 8 : 0, room: ROOM[room].zh };
     },
     clip(k) { return C.render(dress(SC[k][0], ROOMS[k])); },
+    room(k) { return (ROOM[ROOMS[k]] || ROOM.write).zh; },
   };
 }
 const api = { Theater, SC, dress, ROOMS, ROOM };
