@@ -36,11 +36,11 @@ node bin/clawd.js make "骑着扫把送信，信掉了赶紧去捡" --deep
 
 ## 素材库
 
-不管接哪个模型，都先从现成素材里挑，挑不到才自己画。网页版运行时打开 http://localhost:5180/kit.html 能看到全部素材在动，命令行用 `node bin/clawd.js kit` 列出来。
+配角、道具、布景和过场动作的备用库。主戏还是模型自己编、自己画，素材只用在配角和过场上；没接模型时，按关键词拼装会直接用里面的现成小故事。网页版运行时打开 http://localhost:5180/kit.html 能看到全部素材在动，命令行用 `node bin/clawd.js kit` 列出来。
 
 ![素材库](docs/kit.png)
 
-最短的剧本长这样：
+想快速拼一个草稿，也可以手写：
 
 ```json
 {"title":"红包被抢啦","set":"newyear","beats":[

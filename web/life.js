@@ -21,7 +21,7 @@ function measure(fr) {
 }
 // 从渲染结果给出要改的地方；英文给 Claude，中文给人看
 function check(C, script) {
-  script = C.expand(script).script; const s = JSON.parse(JSON.stringify(script)); delete s.bg; delete s.ground; delete s.rim; s.fx = [];
+  const script0 = script || {}; script = C.expand(script).script; const s = JSON.parse(JSON.stringify(script)); delete s.bg; delete s.ground; delete s.rim; s.fx = [];
   const R = C.render(s), W = R.W, m = measure(C.merge(R.frames).map(f => ({ ms: f.n * 1000 / C.FPS, rows: Array.from({ length: R.H }, (_, y) => Array.from({ length: W }, (_, x) => f.g[y * W + x] || '.').join('')) })));
   const en = [], zh = [], add = (e, z) => { en.push(e); zh.push(z); }, still = m.sec < 1.2, short = m.sec < 2.4 || !(s.props || []).length && (s.beats || []).length <= 4; // 挥手这类单个动作不苛求
   if (still) add(`the whole loop is only ${m.sec} s; there is no room for a small act`, '太短');
@@ -34,6 +34,8 @@ function check(C, script) {
   if (R.eyesHidden > .15) add(`props cover his eyes in ${Math.round(R.eyesHidden * 100)}% of the frames: make them smaller or lower, or hold them at his side`, '道具挡住眼睛');
   const quick = script.beats ? (script.props || []).filter(p => Array.isArray(p.path) && p.path.length > 1 && p.from != null && p.to === p.from && (script.beats[p.from] || {}).ms < 200) : [];
   if (quick.length) add(`${quick.map(p => p.s).join(', ')} cross the stage in under 200 ms, nobody sees it: give the flight 250-420 ms`, '飞的东西一闪而过');
+  const raw = script0.beats || [], stock = raw.filter(b => b && b.use).length;
+  if (stock > 1 && stock * 2 > raw.length) add(`${stock} of ${raw.length} beats are stock clips, so it looks like any other film: write the main moment and the joke by hand and draw the key object in its states`, '大半是现成积木，主戏要自己编');
   // 自己画的道具：太小、和背景糊在一起；气泡挂太久
   const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), bg = script.bg && (C.PAL[script.bg] || script.bg), bgc = /^#[0-9a-f]{6}$/i.test(bg || '') ? hex(bg) : null, used = new Set((script.props || []).map(p => p && p.s)), tiny = [], mud = [];
   for (const [k, v] of Object.entries(script.sprites || {})) { if (!used.has(k) || k.includes('~') || !v) continue; let f = Array.isArray(v) ? v : v.frames; if (!Array.isArray(f)) continue; if (Array.isArray(f[0])) f = f[f.length - 1]; else if (String(f[0]).includes('\n')) f = f[0].split('\n');

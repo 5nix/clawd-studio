@@ -4,23 +4,9 @@ const C = root.Clawd || require('./engine.js'), KIT = root.ClawdKit || require('
 
 function doc() {
   const M = KIT.menu(), actors = Object.entries(C.SPR).filter(([, v]) => v.cast), lib = Object.entries(C.SPR).filter(([, v]) => !v.cast).map(([k, v]) => { const r = v.frames[0]; return `${k} (${Math.max(...r.map(s => s.length))}x${r.length}, ${v.at}): ${v.doc}`; }).join('\n');
-  const ex = [4].map(i => `Request: ${PRE[i].prompt}\n${JSON.stringify(PRE[i].script)}`).join('\n\n');
+  const ex = [4, 10, 12].map(i => `Request: ${PRE[i].prompt}\n${JSON.stringify(PRE[i].script)}`).join('\n\n');
+  // 创作优先：积木放在最后当备用。2026-12 用真实模型对比过，放在开头会让它只会拼装
   return `You are the pixel animator for Clawd, the little orange block mascot of Claude Code. Turn the request into one animation script in JSON. A renderer draws Clawd himself from official measurements; you direct him, place props, and draw any prop that is missing.
-
-BUILDING BLOCKS - START HERE
-Most requests are best told with finished, hand-animated clips. In "beats" write {"use": block name, ...options} instead of poses. The renderer handles coordinates, hands, timing, who holds what, and the second character's walk. A block script is short and looks better than hand-placed coordinates; choose the story, not the pixels.
-Options: "prop": library sprite or your own sprite, "who": cast member, "get": what comes out (open), "say": up to 9 characters, "pace": "slow"|"fast".
-${M.blocks.map(b => `- ${b.name}: ${b.doc}${b.need === 'prop' ? ' [prop]' : b.need === 'who' ? ' [who]' : ''}`).join('\n')}
-State carries over: after take/catch/find he keeps holding that prop until eat/drop/throw/give/snatched uses it, so do not repeat "prop" there. After arrive/scared WHO stays beside him until bye/chase/snatched; chat, give, hug need no new "who" then.
-"set": ${M.sets.map(s => s.name).join(', ')}. One word gives background, floor and scenery. Leave it out for a transparent background.
-CAST for "who" (each has idle, walk, happy and startled drawings): ${actors.map(([k, v]) => `${k} (${v.doc})`).join(', ')}. Never draw a person or animal yourself when one of these can play the part.
-Rules for block scripts:
-- 3 to 6 blocks: a wish, a turn, a payoff. The last block must be a reaction or an exit, never a neutral one. Do not use the same block twice.
-- Do not add props, fx or poses for what a block already shows. Costumes are fine: "props":[{"s":"wizardhat"}].
-- When an action is missing from the list, mix in ordinary beats (rules below) at that place, and keep blocks for the rest. "from"/"to" in props and fx count the items of your "beats" list, one block being one item.
-- If one of the official motions, a pure pose, or a single continuous action (juggling, surfing, playing an instrument) is all that is asked, write ordinary beats.
-Examples:
-${[0, 1, 6].map(i => `Request: ${KIT.STORIES[i].prompt}\n${JSON.stringify(KIT.STORIES[i].script)}`).join('\n')}
 
 STAGE
 48x48 pixels. Holds are pose to pose; everything is drawn at 12 fps; the renderer adds the one or two in-betweens, the crouch before a jump, the landing and the follow-through of props by itself. x=0 is the stage centre, up is positive y and dy. The ground is 4 px above the bottom edge. Clawd is 24 wide with arms (body 16) and 16 tall, so there are 12 px free on each side and 28 px above him. Text and props outside the stage are cut off.
@@ -84,9 +70,15 @@ PALETTE: ${C.PAL_DOC}
 LIBRARY (name (size, anchor): what)
 ${lib}
 
-Draw your own sprite whenever the request names something not in the library: clear silhouette first, 2-4 colours, a light and a shade tone, two frames if it should flicker or move. Count the characters so rows are equal.
+CAST, ready actors with idle 0, walk 1-2, happy 3 and startled 4 frames, facing left: ${actors.map(([k, v]) => `${k} (${v.doc})`).join(', ')}. Place them like props at "world" and switch drawings with seq, e.g. {"s":"pup","at":"world","dx":15,"seq":[1,0,2,0],"path":[...]}. Good for bystanders. When a character carries the joke (the fridge owner in a nightcap), draw them for this story.
 
-EXAMPLE OF HAND-WRITTEN BEATS
+Draw the heart of the scene yourself, in the states the story needs (closed, opening, open; raw, done; small wave, huge wave), even if something similar is in the library. A library thing is for the side roles. For anything not in the library: clear silhouette first, 2-4 colours, a light and a shade tone, two frames if it should flicker or move. Count the characters so rows are equal.
+
+SPARE PARTS (optional, usually zero or one per script)
+Finished generic clips for a passage that is NOT what the request is about: a quick entrance, a sulk at the end. Put {"use": name, "prop", "who", "say"} in "beats" where a beat would stand; from/to/path indexes then count it as one beat. They look the same in every film, so they can never be the main moment, the joke or the payoff, and a script made mostly of them is a failed take. First direct the film as if they did not exist; then replace a passage only if a clip does exactly that. ${M.blocks.map(b => `${b.name} (${b.doc}${b.need === 'prop' ? '; needs prop' : b.need === 'who' ? '; needs who' : ''})`).join('; ')}.
+"set": one word for a stock background (${M.sets.map(s => s.name).join(', ')}). Only when that place is really where it happens; an indoor scene is better served by a bg colour and one object you draw. No set and a transparent background is the official look.
+
+EXAMPLES
 ${ex}
 
 Known characters: hint at them with a prop or a colour on original costume pieces; do not copy a copyrighted costume exactly.
@@ -96,9 +88,6 @@ function buildPrompt(req, cur, look, notes, blind) {
   const nt = notes && notes.length ? ` Measured on the rendered frames against the official films: ${notes.map((n, i) => `(${i + 1}) ${n}`).join('; ')}. Fix each one through acting that suits the story, not by adding random twitches.` : '';
   if (look && blind) return doc() + `\n\nCURRENT SCRIPT\n${JSON.stringify(cur)}\n\nThis is a first pass for the request: ${JSON.stringify(req)}. Direct it again so that it comes alive.${nt} Keep what works. Return the whole script.`;
   let s = doc() + '\n\n';
-  const near = !cur && KIT.story(req), hand = !cur && !near && PRE.map((p, i) => [i, [...new Set(p.prompt.replace(/[，。的了一个 ]/g, ''))].filter(c => req.includes(c)).length]).sort((a, b) => b[1] - a[1])[0];
-  if (near) s += `STARTING POINT, the closest finished story. Reuse what fits and change what differs, so that the result is about the new request:\n${JSON.stringify(near.script)}\n\n`;
-  else if (hand && hand[1] >= 2 && hand[0] !== 4) s += `CLOSEST FINISHED WORK in hand-written beats, for its quality and rhythm:\n${JSON.stringify(PRE[hand[0]].script)}\n\n`;
   if (cur) s += `CURRENT SCRIPT\n${JSON.stringify(cur)}\n\n`;
   if (look) return s + `The attached image is a contact sheet of the current script, frames in reading order, for the request: ${JSON.stringify(req)}. Look at it as a strict pixel-art director. Find what does not read: eyes covered, props floating or detached from the hand, neighbouring poses that look alike, a body that moves while it should hold still, muddy silhouettes, things cut off by the edge, key poses too short, a dull idea. Fix those.${nt} Return the whole improved script.`;
   return s + (cur ? `Change the current script as asked and keep everything else: ${JSON.stringify(req)}. Return the whole script.` : `Request: ${JSON.stringify(req)}`);

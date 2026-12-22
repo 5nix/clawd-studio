@@ -580,7 +580,7 @@ function render(raw) {
       for (let y = 0; y < LH; y++) for (let x = 0; x < LW; x++) { const c = L[y * LW + x]; if (c) { const q = map(x, y); put(g, q[0], q[1], c); } }
       conv = at => at === 'world' ? [W / 2, GROUND - 1] : map(...(an[at] || an.head).map(Math.round));
       world.forEach(o => { if (o.z !== 'back') worldPlaced.get(o).draw(g); });
-      if (!mine.some(o => o.at === 'face') && p.armL !== 'cover' && p.armR !== 'cover' && p.view !== 'back' && p.eyes !== 'none') { let n = 0, k = 0; for (let i = 0; i < L.length; i++) if (L[i] === '@' && Math.floor(i / LW) < an.top + 9) { n++; const q = map(i % LW, Math.floor(i / LW)); if (g[q[1] * W + q[0]] === '@') k++; } eyeN++; if (n < 2 || k < n * .6) eyeHid++; }
+      if (!mine.some(o => o.at === 'face') && p.armL !== 'cover' && p.armR !== 'cover' && p.view !== 'back' && p.eyes !== 'none') { let n = 0, k = 0, off = 0; for (let i = 0; i < L.length; i++) if (L[i] === '@' && Math.floor(i / LW) < an.top + 9) { const q = map(i % LW, Math.floor(i / LW)); if (q[0] < 0 || q[0] >= W || q[1] < 0 || q[1] >= H) { off++; continue; } n++; if (g[q[1] * W + q[0]] === '@') k++; } if (!p.hide && off <= n) { eyeN++; if (n < 2 || k < n * .6) eyeHid++; } /* 走出画面不算被挡住 */ }
       an.over.forEach(([x, y, c]) => { if (L[y * LW + x] === '@') return; const q = map(x, y); put(g, q[0], q[1], c); }); // 手压在前景道具上
       // 接触自检：手块离握点的距离
       for (const k in owners) { const { o, c } = owners[k], sx = k === 'L' ? LX : LX + 15, d = Math.hypot(c[0] - sx, c[1] - (an.top + 6)); contact.push({ t, s: o.s, k, gap: Math.max(0, Math.round(d - 20)) }); }

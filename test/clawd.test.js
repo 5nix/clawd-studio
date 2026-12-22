@@ -311,9 +311,11 @@ test('素材库：积木、布景、配角、故事都能演，写错名字也�
   for (const [k, v] of Object.entries(C.SPR)) for (const f of v.frames) assert.equal(new Set(f.map(r => r.length)).size, 1, k + ' 每行要一样宽');
   for (const b of M.blocks) ok({ beats: [{ use: b.name, ...(b.need === 'who' ? { who: 'pup' } : {}), ...(b.need || b.name === 'snatched' ? { prop: 'apple' } : {}) }] });
   for (const s of M.sets) ok({ set: s.name, beats: [{ use: 'look' }] });
-  for (const s of K.STORIES) { ok(s.script); assert.deepEqual(S.check(s.script).life, [], s.prompt); assert.equal(K.story(s.prompt), s); }
+  for (const s of K.STORIES) { ok(s.script); assert.deepEqual(S.check(s.script).life.filter(n => !/stock clips/.test(n)), [], s.prompt); assert.equal(K.story(s.prompt), s); }
   assert.ok(C.render({ beats: [{ use: 'constructor' }, { use: 5 }, null, { use: 'give' }, { use: 'catch', prop: '__proto__' }], set: 'toString' }).warn.length);
   assert.match(C.render({ beats: [{ use: 'catch', prop: 'hongbao' }] }).warn.join(), /redpacket/);
+  // 创作优先：全是积木要提醒；说明书里积木排在画法之后，也不附现成故事
+  assert.match(S.check(K.STORIES[0].script).life.join(), /stock clips/); const B = require('../web/brain.js'), d = B.doc(); assert.ok(d.indexOf('SPARE PARTS') > d.indexOf('LIBRARY')); assert.ok(!B.buildPrompt(K.STORIES[0].prompt).includes(K.STORIES[0].script.acting));
   // 自己写的 from/to 数的是 beats 里的第几项
   const e = C.expand({ beats: [{ use: 'joy' }, { ms: 500 }, { use: 'proud' }], props: [{ s: 'crown', from: 1, to: 1 }] }).script, p = e.props.find(p => p.s === 'crown'); assert.equal(p.from, 6); assert.equal(p.to, 6);
 });

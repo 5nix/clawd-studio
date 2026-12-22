@@ -1,1 +1,0 @@
-{"prompt":"在春节上收到红包很开心，但是被别人抢走了（素材库版）","script":{"acting":"红包从天而降，他接住后抱着美；小偷溜进来一把抢走，他慢半拍才发现，气得跺脚。","title":"红包被抢啦","set":"newyear","beats":[{"use":"catch","prop":"redpacket"},{"use":"admire"},{"use":"snatched","who":"thief","say":"HEY!"},{"use":"angry"}]},"at":1797957379414}
