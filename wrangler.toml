@@ -1,0 +1,20 @@
+name = "clawd-studio"
+main = "worker/index.js"
+compatibility_date = "2025-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+[assets]
+directory = "./web"
+binding = "ASSETS"
+
+# Optional KV namespace for persistent short links (/w/:id.gif, /?w=:id, /api/guide?from=:id).
+# Without this binding, POST /api/works falls back to stateless mode (returning /#s=<base64url>
+# and /api/render), while /api/guide, /api/render, /llms.txt, and /agent.md all work normally.
+#
+# To enable short links:
+#   1. npx wrangler kv namespace create CLAWD_WORKS
+#   2. Uncomment the block below and replace the id with the output from step 1.
+#
+# [[kv_namespaces]]
+# binding = "CLAWD_WORKS"
+# id = "YOUR_KV_NAMESPACE_ID"

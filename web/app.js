@@ -247,13 +247,102 @@ $('sheet').onclick = () => { const S = 192, n = groups.length, k = Math.min(n, 1
   s += L(4, -2, 20, -2) + L(4, -2.4, 4, -1.6) + L(20, -2.4, 20, -1.6) + T(12, -2.7, '身体 16') + L(0, 18, 24, 18) + L(0, 17.6, 0, 18.4) + L(24, 17.6, 24, 18.4) + T(12, 19.5, '含手臂 24') + L(26, 0, 26, 16) + L(25.6, 0, 26.4, 0) + L(25.6, 16, 26.4, 16) + T(26.7, 8.4, '高 16', 'start');
   $('fig').innerHTML = s; }
 
+// —— 分享链接加载（?w=<id> / #s=<base64url> / #j=<url-encoded-json>） ——
+function unwrapShared(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+  if (data.script && typeof data.script === 'object' && Array.isArray(data.script.beats) && data.script.beats.length > 0) {
+    return { script: data.script, prompt: typeof data.prompt === 'string' ? data.prompt : '' };
+  }
+  if (Array.isArray(data.beats) && data.beats.length > 0) {
+    return { script: data, prompt: typeof data.prompt === 'string' ? data.prompt : '' };
+  }
+  return null;
+}
+function b64urlToBytes(str) {
+  let s = str.replace(/-/g, '+').replace(/_/g, '/');
+  const pad = s.length % 4;
+  if (pad === 1) throw new Error('invalid_base64');
+  if (pad) s += '='.repeat(4 - pad);
+  const bin = atob(s);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+async function decodeBase64UrlJson(b64) {
+  const bytes = b64urlToBytes(b64);
+  try {
+    return JSON.parse(new TextDecoder().decode(bytes));
+  } catch (e) {
+    if (typeof DecompressionStream !== 'function') throw e;
+    const ds = new DecompressionStream('deflate-raw');
+    const text = await new Response(new Blob([bytes]).stream().pipeThrough(ds)).text();
+    return JSON.parse(text);
+  }
+}
+function applyShared(raw, label) {
+  const item = unwrapShared(raw);
+  if (!item) { say('分享链接里的剧本无效，已为你展示示例动画。'); return false; }
+  C.render(item.script);
+  $('ask').value = item.prompt || '';
+  push(item.script, item.prompt || item.script.title || label);
+  setMode('new');
+  PAL.play('hop');
+  say(`已加载${label}《${item.script.title || '未命名'}》`);
+  return true;
+}
+async function loadFromUrl() {
+  const params = new URLSearchParams(location.search);
+  const wid = params.get('w');
+  if (wid && /^[a-z0-9_-]{4,32}$/i.test(wid)) {
+    say('正在加载分享作品…');
+    try {
+      const res = await fetch('/w/' + encodeURIComponent(wid) + '.json');
+      if (!res.ok) {
+        say(res.status === 404 ? '没找到这个分享作品，可能已过期。' : res.status === 503 ? '当前站点未开启短链存储，请使用 #s= 链接。' : `加载分享作品失败（${res.status}）。`);
+        return;
+      }
+      applyShared(await res.json(), '分享作品');
+    } catch (e) {
+      say('加载分享作品失败，请检查网络或链接是否有效。');
+    }
+    return;
+  }
+  const rawHash = location.hash ? location.hash.slice(1) : '';
+  if (rawHash.startsWith('s=')) {
+    let payload = rawHash.slice(2).split('&')[0].trim();
+    if (!payload) return;
+    try { payload = decodeURIComponent(payload); } catch (e) {}
+    try {
+      applyShared(await decodeBase64UrlJson(payload), '分享动画');
+    } catch (e) {
+      say('无法解析 #s= 分享链接，请确认链接完整。');
+    }
+    return;
+  }
+  if (rawHash.startsWith('j=')) {
+    const payload = rawHash.slice(2);
+    if (!payload) return;
+    try {
+      applyShared(JSON.parse(decodeURIComponent(payload)), '分享动画');
+    } catch (e) {
+      say('无法解析 #j= 剧本链接，请检查 JSON 是否完整。');
+    }
+  }
+}
+
 // —— 启动 ——
 function start(d) {
   new ResizeObserver(layReel).observe($('strip')); layReel();
   if (d && d.hist && d.hist.length) { hist = d.hist; at = Math.min(d.at | 0, hist.length - 1); $('ask').value = d.ask || ''; show(); }
   else { const top = PRE.filter(p => ['卡在烟囱里', '滚雪球', '冲浪翻车记', '月亮台灯', '考古大发现'].includes(p.script.title)), p = top[Math.floor(Math.random() * top.length)] || PRE[0]; push(p.script, p.prompt); }
   setPlay(playing); shelf(); requestAnimationFrame(n => { last = n; loop(n); });
+  loadFromUrl();
 }
+window.addEventListener('hashchange', () => {
+  if (busy) return;
+  const h = location.hash || '';
+  if (h.startsWith('#s=') || h.startsWith('#j=')) loadFromUrl();
+});
 const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(() => ({ hist: hist.slice(-8), at: Math.max(0, at - Math.max(0, hist.length - 8)), ask: $('ask').value }));
 mine = loadLocalMine();

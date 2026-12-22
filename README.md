@@ -66,6 +66,27 @@ node bin/clawd.js make "骑着扫把送信，信掉了赶紧去捡"
 
 > 注：浏览器直连需对应服务商支持 CORS，OpenRouter 等接口开箱即用；若某家接口拦截跨域请求，改用上方的本地网页版（`npm start`）即可。
 
+## 发网址给 AI（ChatGPT / Claude Cowork / Gemini Work 模式）+ Cloudflare Workers 部署
+
+部署到 Cloudflare Workers 后，直接把站点网址发给支持联网/工作模式的 AI，它会自动读取 `/llms.txt` → 拉取规范 → 写剧本 → 提交体检 → 看分镜图自检 → 返回可播放链接和 GIF。
+
+```bash
+# 直接发布 web/ 静态资源 + Worker API（零依赖、零构建）
+npx wrangler deploy
+```
+
+- **可选短链存储（KV）**：在 `wrangler.toml` 中取消注释并绑定 `[[kv_namespaces]]` 的 `CLAWD_WORKS`，即可启用 30 天短链：
+  - `/?w=<id>`：打开网页自动加载并播放
+  - `/w/<id>.gif`、`/w/<id>.contact.png`、`/w/<id>.png`、`/w/<id>.svg`、`/w/<id>.sheet.png`、`/w/<id>.json`
+- **内置接口**：
+  - `GET /llms.txt`（别名 `/agent.md`）：AI 助手操作说明
+  - `GET /api/guide`（支持 `?from=<id>` 续改已有作品）：完整剧本规范
+  - `POST /api/works`：体检 + 生成（绑定 KV 返回短链，未绑定自动退回无状态 `#s=` 链接）
+  - `POST /api/render`：无状态直接渲染 `gif` / `contact` / `png` / `svg` / `sheet` / `json`
+- **无状态 URL 播放（纯静态站也支持）**：
+  - `/#s=<base64url>`：支持原始 UTF-8 JSON 或 `deflate-raw` 压缩字节
+  - `/#j=<url-encoded-json>`：方便无法 POST 或算 base64 的普通对话模型直接拼出可播放链接
+
 ## 接哪家的模型
 
 | | 密钥 | 地址 | 模型名 |
