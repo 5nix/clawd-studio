@@ -21,7 +21,7 @@ function measure(fr) {
 }
 // 从渲染结果给出要改的地方；英文给 Claude，中文给人看
 function check(C, script) {
-  const s = JSON.parse(JSON.stringify(script)); delete s.bg; delete s.ground; delete s.rim; s.fx = [];
+  script = C.expand(script).script; const s = JSON.parse(JSON.stringify(script)); delete s.bg; delete s.ground; delete s.rim; s.fx = [];
   const R = C.render(s), W = R.W, m = measure(C.merge(R.frames).map(f => ({ ms: f.n * 1000 / C.FPS, rows: Array.from({ length: R.H }, (_, y) => Array.from({ length: W }, (_, x) => f.g[y * W + x] || '.').join('')) })));
   const en = [], zh = [], add = (e, z) => { en.push(e); zh.push(z); }, still = m.sec < 1.2, short = m.sec < 2.4 || !(s.props || []).length && (s.beats || []).length <= 4; // 挥手这类单个动作不苛求
   if (still) add(`the whole loop is only ${m.sec} s; there is no room for a small act`, '太短');
@@ -34,6 +34,15 @@ function check(C, script) {
   if (R.eyesHidden > .15) add(`props cover his eyes in ${Math.round(R.eyesHidden * 100)}% of the frames: make them smaller or lower, or hold them at his side`, '道具挡住眼睛');
   const quick = script.beats ? (script.props || []).filter(p => Array.isArray(p.path) && p.path.length > 1 && p.from != null && p.to === p.from && (script.beats[p.from] || {}).ms < 200) : [];
   if (quick.length) add(`${quick.map(p => p.s).join(', ')} cross the stage in under 200 ms, nobody sees it: give the flight 250-420 ms`, '飞的东西一闪而过');
+  // 自己画的道具：太小、和背景糊在一起；气泡挂太久
+  const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), bg = script.bg && (C.PAL[script.bg] || script.bg), bgc = /^#[0-9a-f]{6}$/i.test(bg || '') ? hex(bg) : null, used = new Set((script.props || []).map(p => p && p.s)), tiny = [], mud = [];
+  for (const [k, v] of Object.entries(script.sprites || {})) { if (!used.has(k) || k.includes('~') || !v) continue; let f = Array.isArray(v) ? v : v.frames; if (!Array.isArray(f)) continue; if (Array.isArray(f[0])) f = f[f.length - 1]; else if (String(f[0]).includes('\n')) f = f[0].split('\n');
+    const px = f.join('').split('').filter(c => c !== '.' && c !== ' '), w = Math.max(...f.map(r => String(r).length)); if (!px.length) continue; if (w < 5 && f.length < 5) tiny.push(k);
+    if (bgc) { const near = px.filter(c => { const h = (script.colors || {})[c] || C.PAL[c]; return h && hex(h).reduce((s, n, i) => s + Math.abs(n - bgc[i]), 0) < 48; }).length; if (near / px.length > .8) mud.push(k); } }
+  if (tiny.length) add(`your sprite ${tiny.join(', ')} is under 5 px, nobody can tell what it is: draw it 7-12 px or use a library sprite`, '自画道具太小');
+  if (mud.length) add(`your sprite ${mud.join(', ')} has nearly the same colour as the background: give it a light tone or change the set`, '自画道具和背景糊在一起');
+  let say = 0, long = 0; for (const b of script.beats || []) { if (b && b.say != null) say = b.say ? 0.001 : 0; if (say) { say += +b.ms || 500; long = Math.max(long, say); } }
+  if (long > 2500) add('the speech bubble stays up too long: clear it with "say":"" on the next beat', '气泡挂太久');
   return { ...m, en, zh };
 }
 const api = { measure, check };

@@ -12,6 +12,7 @@ const HELP = `Clawd 片场
 
 不要模型（coding agent 用这些）
   clawd guide "一句话" [--from 剧本.json]   打印写剧本的完整说明书
+  clawd kit                       列出现成素材：表演积木、配角、布景、道具
   clawd check 剧本.json            体检：手有没有碰到道具、哪里僵
   clawd render 剧本.json           把剧本导出成文件
   clawd local "一句话"             不用模型，按关键词拼一版
@@ -58,6 +59,9 @@ async function main() {
     case 'edit': { const w = load(x); if (!y) die('再写一句要怎么改。'); return model({ req: y, cur: w.script }, w.prompt + '；' + y); }
     case 'look': { const w = load(x); return model({ req: w.prompt, cur: w.script, look: true }, w.prompt); }
     case 'guide': if (!x) die('先写一句话。'); return console.log(Brain.buildPrompt(x, o.from ? load(o.from).script : null));
+    case 'kit': { const C = require('../web/engine.js'), K = require('../web/kit.js'), M = K.menu(), row = (n, t) => console.log('  ' + n.padEnd(14) + t), needs = { prop: '（要写 prop）', who: '（要写 who）', held: '（手里要有东西，或写 prop）' };
+      console.log('表演积木  {"use":"名字"}'); M.blocks.forEach(b => row(b.name, b.zh + (needs[b.need] || ''))); console.log('布景  "set":"名字"'); M.sets.forEach(s => row(s.name, s.zh));
+      console.log('配角  "who":"名字"'); Object.entries(C.SPR).filter(([, v]) => v.cast).forEach(([k, v]) => row(k, v.doc)); console.log('道具  "prop":"名字"\n  ' + Object.keys(C.SPR).filter(k => !C.SPR[k].cast).join(' ')); console.log('现成小故事'); K.STORIES.forEach(s => console.log('  ' + s.prompt)); return; }
     case 'check': { const c = S.check(load(x).script); console.log(JSON.stringify({ seconds: c.seconds, drawings: c.drawings, contact: c.warn, life: c.life, ok: !c.warn.length && !c.life.length }, null, 1)); return; }
     case 'render': { const w = load(x); if (!o.out && fs.existsSync(x)) o.out = path.join('out', w.name); return finish(w.script, o.prompt || w.prompt, o.save); }
     case 'local': { if (!x) die('先写一句话。'); const s = Brain.local(x), k = s.known; delete s.known; if (!k) console.error('没认出关键词，先让他站着。'); return finish(s, x, o.save); }

@@ -34,6 +34,22 @@ node bin/clawd.js make "骑着扫把送信，信掉了赶紧去捡" --deep
 
 全部命令看 `node bin/clawd.js help`。
 
+## 素材库
+
+不管接哪个模型，都先从现成素材里挑，挑不到才自己画。网页版运行时打开 http://localhost:5180/kit.html 能看到全部素材在动，命令行用 `node bin/clawd.js kit` 列出来。
+
+![素材库](docs/kit.png)
+
+最短的剧本长这样：
+
+```json
+{"title":"红包被抢啦","set":"newyear","beats":[
+  {"use":"catch","prop":"redpacket"},
+  {"use":"admire"},
+  {"use":"snatched","who":"thief","say":"HEY!"},
+  {"use":"angry"}]}
+```
+
 ## 纯静态部署 / 网页直连（BYOK）
 
 整个 `web/` 目录就是纯静态页面，不需要后端服务和构建步骤，也能直接托管到静态平台：

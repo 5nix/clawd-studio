@@ -269,9 +269,10 @@ const DO = {
 };
 
 // ---------- 道具库 ----------
-const RAW = root.CLAWD_PROPS || (typeof require === 'function' ? require('./props.js') : {});
+const RAW = root.CLAWD_PROPS || (typeof require === 'function' ? { ...require('./props.js'), ...require('./cast.js') } : {});
+const KIT = root.ClawdKit || (typeof require === 'function' ? require('./kit.js') : null); // 表演积木，没有也能跑
 const SPR = {};
-for (const k in RAW) SPR[k] = { a: RAW[k].a, at: RAW[k].at, z: RAW[k].z, doc: RAW[k].doc, grip: RAW[k].grip, hands: RAW[k].hands, tap: RAW[k].tap, rest: RAW[k].rest, stiff: RAW[k].stiff, keys: RAW[k].keys, seq: RAW[k].seq, frames: RAW[k].f.map(s => typeof s === 'string' ? s.replace(/^\n|\n\s*$/g, '').split('\n') : s) };
+for (const k in RAW) SPR[k] = { cast: RAW[k].cast, a: RAW[k].a, at: RAW[k].at, z: RAW[k].z, doc: RAW[k].doc, grip: RAW[k].grip, hands: RAW[k].hands, tap: RAW[k].tap, rest: RAW[k].rest, stiff: RAW[k].stiff, keys: RAW[k].keys, seq: RAW[k].seq, frames: RAW[k].f.map(s => typeof s === 'string' ? s.replace(/^\n|\n\s*$/g, '').split('\n') : s) };
 
 function rotRows(rows, r) { // 顺时针 90° 步进
   for (let k = 0; k < r; k++) { const h = rows.length, w = Math.max(...rows.map(s => s.length)); const o = []; for (let x = 0; x < w; x++) { let s = ''; for (let y = h - 1; y >= 0; y--) s += rows[y][x] || '.'; o.push(s); } rows = o; }
@@ -348,9 +349,9 @@ function normPose(b) {
   return p;
 }
 const ENTER = ['toss', 'pop', 'drop', 'cut'];
-function normalize(s) {
-  const warn = [];
-  s = s && typeof s === 'object' ? s : {};
+const expand = s => { const w = []; return { script: KIT && s && typeof s === 'object' ? KIT.expand(s, SPR, w) : s || {}, warn: w }; };
+function normalize(raw) {
+  const { script: s, warn } = expand(raw);
   const out = { title: String(s.title || '未命名').slice(0, 40), bg: null, colors: {}, sprites: {}, beats: [], props: [], fx: [] };
   if (s.bg) { const v = String(s.bg); if (/^#[0-9a-f]{6}$/i.test(v)) out.bg = v; else if (PAL[v]) out.bg = PAL[v]; }
   if (s.rim && typeof s.rim === 'object' || /^[LRT]$/.test(s.rim)) { const m = typeof s.rim === 'string' ? { side: s.rim } : s.rim; if (/^[LRT]$/.test(m.side)) out.rim = { side: m.side, color: COL(m.color) || 'q' }; }
@@ -365,7 +366,7 @@ function normalize(s) {
     for (const r of fr) for (let y = 0; y < r.length; y++) r[y] = [...r[y]].map(c => c === '.' || PAL[c] || out.colors[c] ? c : '.').join('');
     if (fr.length) { const gp = s.sprites[k].grip; out.sprites[k] = { frames: fr, grip: Array.isArray(gp) ? (Array.isArray(gp[0]) ? gp : [gp]).filter(v => Array.isArray(v) && v.length > 1).slice(0, 2).map(v => [num(v[0], 0, 0, 63), num(v[1], 0, 0, 47)]) : null }; }
   }
-  const beats = Array.isArray(s.beats) ? s.beats.slice(0, 80) : [];
+  const beats = Array.isArray(s.beats) ? s.beats.slice(0, 120) : [];
   for (const b of beats) {
     if (!b || typeof b !== 'object') continue;
     const o = { pose: normPose(b), raw: b, ms: num(b.ms, b.do ? 0 : 160, 0, 6000), tween: !!b.tween };
@@ -378,7 +379,7 @@ function normalize(s) {
   if (!out.beats.length) out.beats.push({ pose: {}, ms: 0, do: 'idle', times: 1 });
   const nB = out.beats.length;
   const ATS = ['head', 'face', 'belly', 'body', 'feet', 'handL', 'handR', 'back', 'world'];
-  for (const p of (Array.isArray(s.props) ? s.props.slice(0, 40) : [])) {
+  for (const p of (Array.isArray(s.props) ? s.props.slice(0, 80) : [])) {
     if (!p || !(out.sprites[p.s] || SPR[p.s])) { warn.push('未知道具 ' + (p && p.s)); continue; }
     const lib = out.sprites[p.s] ? {} : SPR[p.s];
     out.props.push({ s: p.s, at: ATS.includes(p.at) ? p.at : lib.at || 'world', dx: num(p.dx, 0, -96, 96), dy: num(p.dy, 0, -96, 96),
@@ -389,7 +390,7 @@ function normalize(s) {
       stiff: p.stiff == null ? !!lib.stiff : !!p.stiff, enter: ENTER.includes(p.enter) ? p.enter : null, exit: ENTER.includes(p.exit) ? p.exit : null,
       path: Array.isArray(p.path) ? p.path.filter(k => Array.isArray(k) && k.length >= 3).map(k => [num(k[0], 0, 0, nB), num(k[1], 0, -96, 96), num(k[2], 0, -96, 96)]).sort((a, b) => a[0] - b[0]) : null });
   }
-  for (const f of (Array.isArray(s.fx) ? s.fx.slice(0, 12) : [])) {
+  for (const f of (Array.isArray(s.fx) ? s.fx.slice(0, 30) : [])) {
     const t = typeof f === 'string' ? { t: f } : f || {};
     if (!FX[t.t]) { warn.push('未知特效 ' + t.t); continue; }
     out.fx.push({ t: t.t, at: ATS.includes(t.at) ? t.at : FX[t.t].at || 'head', dx: num(t.dx, 0, -48, 48), dy: num(t.dy, 0, -48, 48), from: int(t.from, 0, 0, nB - 1), to: int(t.to, nB - 1, 0, nB - 1), color: COL(t.color) });
@@ -643,6 +644,6 @@ function svg(R, i, bg) {
   for (let y = 0; y < R.H; y++) for (let x = 0; x < R.W;) { const c = g[y * R.W + x]; let w = 1; if (!c) { x++; continue; } while (x + w < R.W && g[y * R.W + x + w] === c) w++; (by[c] = by[c] || []).push(`M${x} ${y}h${w}v1h-${w}z`); x += w; }
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${R.W} ${R.H}" width="960" height="960" shape-rendering="crispEdges">${bg ? `<rect width="${R.W}" height="${R.H}" fill="${bg}"/>` : ''}${Object.keys(by).map(c => `<path fill="${R.pal[c]}" d="${by[c].join('')}"/>`).join('')}</svg>`;
 }
-const api = { render, normalize, merge, gif, svg, PAL, PAL_DOC, EYES: [...Object.keys(EYES), ...Object.keys(wink)], ARMS: Object.keys(ARMS), VIEWS, LEGS, DO: Object.keys(DO), ENTER, FPS, FX: Object.keys(FX), SPR, W, H, GROUND };
+const api = { render, normalize, expand, merge, gif, svg, PAL, PAL_DOC, EYES: [...Object.keys(EYES), ...Object.keys(wink)], ARMS: Object.keys(ARMS), VIEWS, LEGS, DO: Object.keys(DO), ENTER, FPS, FX: Object.keys(FX), SPR, W, H, GROUND };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Clawd = api;
 })(typeof self !== 'undefined' ? self : globalThis);

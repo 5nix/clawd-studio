@@ -1,11 +1,26 @@
 /* 一句话 -> 剧本。buildPrompt 给 Claude；local 是不联网的关键词拼装。 */
 (function (root) {
-const C = root.Clawd || require('./engine.js'), PRE = root.CLAWD_PRESETS || require('./presets.js');
+const C = root.Clawd || require('./engine.js'), KIT = root.ClawdKit || require('./kit.js'), PRE = root.CLAWD_PRESETS || require('./presets.js');
 
 function doc() {
-  const lib = Object.entries(C.SPR).map(([k, v]) => { const r = v.frames[0]; return `${k} (${Math.max(...r.map(s => s.length))}x${r.length}, ${v.at}): ${v.doc}`; }).join('\n');
-  const ex = [4, 10, 12].map(i => `Request: ${PRE[i].prompt}\n${JSON.stringify(PRE[i].script)}`).join('\n\n');
+  const M = KIT.menu(), actors = Object.entries(C.SPR).filter(([, v]) => v.cast), lib = Object.entries(C.SPR).filter(([, v]) => !v.cast).map(([k, v]) => { const r = v.frames[0]; return `${k} (${Math.max(...r.map(s => s.length))}x${r.length}, ${v.at}): ${v.doc}`; }).join('\n');
+  const ex = [4].map(i => `Request: ${PRE[i].prompt}\n${JSON.stringify(PRE[i].script)}`).join('\n\n');
   return `You are the pixel animator for Clawd, the little orange block mascot of Claude Code. Turn the request into one animation script in JSON. A renderer draws Clawd himself from official measurements; you direct him, place props, and draw any prop that is missing.
+
+BUILDING BLOCKS - START HERE
+Most requests are best told with finished, hand-animated clips. In "beats" write {"use": block name, ...options} instead of poses. The renderer handles coordinates, hands, timing, who holds what, and the second character's walk. A block script is short and looks better than hand-placed coordinates; choose the story, not the pixels.
+Options: "prop": library sprite or your own sprite, "who": cast member, "get": what comes out (open), "say": up to 9 characters, "pace": "slow"|"fast".
+${M.blocks.map(b => `- ${b.name}: ${b.doc}${b.need === 'prop' ? ' [prop]' : b.need === 'who' ? ' [who]' : ''}`).join('\n')}
+State carries over: after take/catch/find he keeps holding that prop until eat/drop/throw/give/snatched uses it, so do not repeat "prop" there. After arrive/scared WHO stays beside him until bye/chase/snatched; chat, give, hug need no new "who" then.
+"set": ${M.sets.map(s => s.name).join(', ')}. One word gives background, floor and scenery. Leave it out for a transparent background.
+CAST for "who" (each has idle, walk, happy and startled drawings): ${actors.map(([k, v]) => `${k} (${v.doc})`).join(', ')}. Never draw a person or animal yourself when one of these can play the part.
+Rules for block scripts:
+- 3 to 6 blocks: a wish, a turn, a payoff. The last block must be a reaction or an exit, never a neutral one. Do not use the same block twice.
+- Do not add props, fx or poses for what a block already shows. Costumes are fine: "props":[{"s":"wizardhat"}].
+- When an action is missing from the list, mix in ordinary beats (rules below) at that place, and keep blocks for the rest. "from"/"to" in props and fx count the items of your "beats" list, one block being one item.
+- If one of the official motions, a pure pose, or a single continuous action (juggling, surfing, playing an instrument) is all that is asked, write ordinary beats.
+Examples:
+${[0, 1, 6].map(i => `Request: ${KIT.STORIES[i].prompt}\n${JSON.stringify(KIT.STORIES[i].script)}`).join('\n')}
 
 STAGE
 48x48 pixels. Holds are pose to pose; everything is drawn at 12 fps; the renderer adds the one or two in-betweens, the crouch before a jump, the landing and the follow-through of props by itself. x=0 is the stage centre, up is positive y and dy. The ground is 4 px above the bottom edge. Clawd is 24 wide with arms (body 16) and 16 tall, so there are 12 px free on each side and 28 px above him. Text and props outside the stage are cut off.
@@ -71,7 +86,7 @@ ${lib}
 
 Draw your own sprite whenever the request names something not in the library: clear silhouette first, 2-4 colours, a light and a shade tone, two frames if it should flicker or move. Count the characters so rows are equal.
 
-EXAMPLES
+EXAMPLE OF HAND-WRITTEN BEATS
 ${ex}
 
 Known characters: hint at them with a prop or a colour on original costume pieces; do not copy a copyrighted costume exactly.
@@ -81,6 +96,9 @@ function buildPrompt(req, cur, look, notes, blind) {
   const nt = notes && notes.length ? ` Measured on the rendered frames against the official films: ${notes.map((n, i) => `(${i + 1}) ${n}`).join('; ')}. Fix each one through acting that suits the story, not by adding random twitches.` : '';
   if (look && blind) return doc() + `\n\nCURRENT SCRIPT\n${JSON.stringify(cur)}\n\nThis is a first pass for the request: ${JSON.stringify(req)}. Direct it again so that it comes alive.${nt} Keep what works. Return the whole script.`;
   let s = doc() + '\n\n';
+  const near = !cur && KIT.story(req), hand = !cur && !near && PRE.map((p, i) => [i, [...new Set(p.prompt.replace(/[，。的了一个 ]/g, ''))].filter(c => req.includes(c)).length]).sort((a, b) => b[1] - a[1])[0];
+  if (near) s += `STARTING POINT, the closest finished story. Reuse what fits and change what differs, so that the result is about the new request:\n${JSON.stringify(near.script)}\n\n`;
+  else if (hand && hand[1] >= 2 && hand[0] !== 4) s += `CLOSEST FINISHED WORK in hand-written beats, for its quality and rhythm:\n${JSON.stringify(PRE[hand[0]].script)}\n\n`;
   if (cur) s += `CURRENT SCRIPT\n${JSON.stringify(cur)}\n\n`;
   if (look) return s + `The attached image is a contact sheet of the current script, frames in reading order, for the request: ${JSON.stringify(req)}. Look at it as a strict pixel-art director. Find what does not read: eyes covered, props floating or detached from the hand, neighbouring poses that look alike, a body that moves while it should hold still, muddy silhouettes, things cut off by the edge, key poses too short, a dull idea. Fix those.${nt} Return the whole improved script.`;
   return s + (cur ? `Change the current script as asked and keep everything else: ${JSON.stringify(req)}. Return the whole script.` : `Request: ${JSON.stringify(req)}`);
@@ -118,6 +136,7 @@ const MOOD = [[/开心|高兴|快乐|幸福|笑/, 'happy'], [/难过|伤心|哭|
 const FXR = [[/爱心|喜欢|爱|表白|求婚/, 'hearts'], [/雨/, 'rain'], [/雪|圣诞|冬/, 'snow'], [/樱花|花瓣|春/, 'petals'], [/落叶|秋/, 'leaves'], [/星空|太空|宇航|夜|月球/, 'stars'], [/彩带|生日|派对/, 'confetti'], [/唱歌|音乐|吉他|听歌/, 'notes'], [/泡泡|洗澡/, 'bubbles'], [/着火|燃烧|火焰/, 'fire'], [/金币|发财|有钱|暴富/, 'coins'], [/黑客|矩阵/, 'code'], [/闪亮|闪闪|魔法/, 'sparkle'], [/汗|紧张/, 'sweat']];
 function local(req) {
   const hit = PRE.find(p => p.prompt === req); if (hit) return JSON.parse(JSON.stringify(hit.script));
+  const near = KIT.story(req); if (near) return { ...JSON.parse(JSON.stringify(near.script)), known: true };
   const s = { title: req.replace(/[，。,.!！?？].*$/, '').slice(0, 12), beats: null, props: [], fx: [] };
   const a = ACT.find(r => r[0].test(req)); let known = !!a;
   if (a) { const c = JSON.parse(JSON.stringify(a[1])); s.beats = c.beats; s.props = c.props || []; s.fx = c.fx || []; }

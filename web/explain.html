@@ -64,7 +64,7 @@ table{width:100%;border-collapse:collapse;margin-top:8px}td,th{text-align:left;v
 <div class="three"><div><h3>让 Claude Code 来写</h3><p>在仓库里对 Claude Code 说一句话，它读说明书、写剧本、运行引擎、存出 GIF。不用另配密钥，最适合自己用；还需要补一个小命令和一份使用说明。</p></div>
 <div><h3>接 Claude API</h3><p>做成独立网站或机器人。需要 API 密钥和一个小后端，按用量付费，密钥不能写进网页。</p></div>
 <div><h3>不接模型</h3><p>直接打开网页也能播示例、手改剧本、导出。输入一句话时只能靠关键词拼一版。</p></div></div></div></section>
-<script src="props.js"></script><script src="engine.js"></script><script src="presets.js"></script>
+<script src="props.js"></script><script src="cast.js"></script><script src="kit.js"></script><script src="engine.js"></script><script src="presets.js"></script>
 <script>{
 const C=Clawd,$=i=>document.getElementById(i),still=matchMedia('(prefers-reduced-motion: reduce)').matches,base=CLAWD_PRESETS.find(p=>p.script.title==='送你花').script,copy=o=>JSON.parse(JSON.stringify(o));
 const hex=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));

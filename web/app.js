@@ -145,7 +145,7 @@ async function run(mode) {
   try {
     const opt = { modelTier: $('deep').checked ? 'complex' : 'default', cache: false, signal: ctl.signal, onText: ({ text, thinking }) => {
       if (thinking && !text) { if (phase !== 'Clawd 正在深度思考') { phase = 'Clawd 正在深度思考'; scene('think'); say(`${phase}… ${Math.round((Date.now() - t0) / 1000)} 秒`); } return; }
-      const n = (text.match(/"ms"|"do"/g) || []).length;
+      const n = (text.match(/"ms"|"do"|"use"/g) || []).length;
       if (/"beats"/.test(text)) { phase = `正在排第 ${n} 拍`; scene('beats', n); }
       else if (/"sprites"/.test(text)) { phase = '正在画道具'; scene('draw'); }
       else if (/"acting"/.test(text)) { phase = '正在设计表演'; scene('act'); }
