@@ -332,3 +332,9 @@ test('灵感：正好 300 个，不重复，翻完一轮才重来', () => {
   const deal = I.dealer(), seen = []; for (let i = 0; i < 49; i++) { const six = deal(6); assert.equal(new Set(six).size, 6); seen.push(...six); } assert.equal(new Set(seen).size, 294);
   const next = deal(6); assert.equal(new Set(next).size, 6); assert.equal(new Set([...seen, ...next]).size, 300);
 });
+
+test('小剧场：每一幕都能渲染，常见状态至少三幕', () => {
+  const T = require('../web/theater.js'), C = require('../web/engine.js');
+  for (const k in T.SC) for (const c of T.SC[k]) { const r = C.render(T.dress(c, T.ROOMS[k])); assert.deepEqual(r.warn, [], k); assert.ok(r.bg, k); }
+  for (const k of ['think', 'act', 'draw', 'beats']) assert.ok(T.SC[k].length >= 3, k);
+});

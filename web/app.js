@@ -70,16 +70,20 @@ function push(script, prompt, keep) { hist = hist.slice(0, at + 1); hist.push({ 
 
 const TH = ClawdTheater.Theater(C); let outro = null; // 生成时的小剧场；outro 是收尾的一小段
 const finale = k => { if (!still) outro = { r: TH.clip(k), f: 0 }; };
+const onSet = (r, i, w) => { // 监视器和胶片放映窗一起演；换屋子时黑幕往两边拉开
+  for (const id of ['view', 'gate']) { const cv = $(id); paint(cv, r, i, r.bg); if (w) { const x = cv.getContext('2d'), n = Math.round(w * 24) * cv.width / 48; x.fillStyle = '#141413'; x.fillRect(0, 0, n, cv.height); x.fillRect(cv.width - n, 0, n, cv.height); } }
+  $('screen').style.background = r.bg || '';
+};
 function skit() { // 演一格；减少动态效果时每个状态只放一张定格
-  if (still) { if (busy.k !== busy.shown) { busy.shown = busy.k; const r = TH.clip(busy.k); paint($('view'), r, Math.floor(r.frames.length * .6), null); } return; }
-  const { r, i } = TH.tick(); paint($('view'), r, i, null);
+  if (still) { if (busy.k !== busy.shown) { busy.shown = busy.k; const r = TH.clip(busy.k); onSet(r, Math.floor(r.frames.length * .6), 0); $('name').textContent = TH.room(busy.k); } return; }
+  const s = TH.tick(); onSet(s.r, s.i, s.wipe); if ($('name').textContent !== s.room) $('name').textContent = s.room;
 }
 let cards = [], wide = false, last = 0, clock = 0;
 const seen = new IntersectionObserver(es => es.forEach(e => { const c = cards.find(c => c.cv === e.target); if (c) { c.on = e.isIntersecting; if (c.on && !c.r) { c.r = C.render(c.script); paint(c.cv, c.r, Math.floor(c.r.frames.length / 2), c.r.bg); } } }), { rootMargin: '80px' });
 function loop(now) {
   const dt = Math.min(200, now - last); last = now; const c0 = Math.floor(clock * Clawd.FPS); clock += dt / 1000; const tick = Math.floor(clock * Clawd.FPS);
-  if (busy) { $('screen').style.background = ''; for (let n = c0; n < tick; n++) skit(); }
-  else if (outro) { if (tick !== c0) { $('screen').style.background = ''; paint($('view'), outro.r, outro.f, null); outro.f += tick - c0; if (outro.f >= outro.r.frames.length) { outro = null; t = 0; draw(); } } }
+  if (busy) { for (let n = c0; n < tick; n++) skit(); }
+  else if (outro) { if (tick !== c0) { onSet(outro.r, outro.f, 0); outro.f += tick - c0; if (outro.f >= outro.r.frames.length) { outro = null; t = 0; draw(); } } }
   else if (playing && R) { const a = Math.floor(t); t = (t + dt * C.FPS / 1000 * +$('speed').value) % R.frames.length; if (Math.floor(t) !== a) draw(); else reel(); }
   if (tick !== c0) PAL.tick();
   if (tick !== c0 && !still) for (const c of cards) if (c.on) paint(c.cv, c.r || (c.r = C.render(c.script)), tick % c.r.frames.length, c.r.bg);
@@ -151,7 +155,7 @@ async function sheetBlob() {
 }
 const PAL = ClawdPal(C, $('pal'), still);
 const clap = () => { $('stick').classList.add('hit'); PAL.play('shock'); if (!busy) setTimeout(() => $('stick').classList.remove('hit'), 420); };
-function lock(v) { busy = v ? {} : null; document.body.classList.toggle('rolling', v); if (v) clap(); else { $('stick').classList.remove('hit'); } $('make').hidden = v; $('look').hidden = v || !canLook || mode !== 'edit'; for (const i of ['mnew', 'medit', 'ask', 'deep']) $(i).disabled = v; for (const i of ['make', 'look', 'undo', 'redo', 'apply']) $(i).disabled = v; $('stop').hidden = !v; if (!v) { $('undo').disabled = at <= 0; $('redo').disabled = at >= hist.length - 1; } }
+function lock(v) { busy = v ? {} : null; document.body.classList.toggle('rolling', v); if (v) clap(); else { $('stick').classList.remove('hit'); if (R) $('name').textContent = R.title; } $('make').hidden = v; $('look').hidden = v || !canLook || mode !== 'edit'; for (const i of ['mnew', 'medit', 'ask', 'deep']) $(i).disabled = v; for (const i of ['make', 'look', 'undo', 'redo', 'apply']) $(i).disabled = v; $('stop').hidden = !v; if (!v) { $('undo').disabled = at <= 0; $('redo').disabled = at >= hist.length - 1; } }
 let ctl = null;
 async function run(mode) {
   if (busy) return;
