@@ -34,6 +34,22 @@ node bin/clawd.js make "骑着扫把送信，信掉了赶紧去捡" --deep
 
 全部命令看 `node bin/clawd.js help`。
 
+## 纯静态部署 / 网页直连（BYOK）
+
+整个 `web/` 目录就是纯静态页面，不需要后端服务和构建步骤，也能直接托管到静态平台：
+
+1. 打开页面后，点右上角像素菜单打开「API 密钥设置」。
+2. 选择服务商并填好 Key：支持 **DeepSeek**、**Claude**、**OpenRouter**（支持一键 OAuth PKCE 登录，免手动复制密钥）、**OpenAI**、**Gemini** 和**自定义接口**（兼容 OpenAI / Anthropic 协议）。
+3. 密钥仅保存在你自己的浏览器本地（可勾选仅本次会话保存，关闭标签页自动清除），请求直接从浏览器发往所选模型服务商，不经过托管站点服务器。不填密钥也能浏览示例、手改剧本、按关键词拼装和导出 GIF。
+
+一键部署方式（均直接发布 `web/` 目录，零构建）：
+
+- **GitHub Pages**：已内置 `.github/workflows/pages.yml`。在仓库 Settings → Pages 中将 Source 选为 GitHub Actions，推送到 `main` 分支或手动触发 `workflow_dispatch` 即可发布。
+- **Cloudflare Pages**：连接仓库，Framework preset 选 `None`，Build command 留空，Build output directory 填 `web`。
+- **Vercel**：直接导入仓库即可。已内置 `vercel.json`，会自动发布 `web/` 目录并附带基础安全响应头。
+
+> 注：浏览器直连需对应服务商支持 CORS，OpenRouter 等接口开箱即用；若某家接口拦截跨域请求，改用上方的本地网页版（`npm start`）即可。
+
 ## 接哪家的模型
 
 | | 密钥 | 地址 | 模型名 |

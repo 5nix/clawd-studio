@@ -1,4 +1,4 @@
-const test = require('node:test'), assert = require('node:assert/strict'), http = require('http'), fs = require('fs'), os = require('os'), path = require('path');
+const test = require('node:test'), assert = require('node:assert/strict'), http = require('http'), fs = require('fs'), os = require('os'), path = require('path'), vm = require('vm');
 process.env.CLAWD_WORKS = fs.mkdtempSync(path.join(os.tmpdir(), 'clawd-'));
 const { config, complete, parseScript } = require('../lib/llm.js'), S = require('../lib/studio.js'), { serve } = require('../lib/server.js'), PRE = require('../web/presets.js');
 const GOOD = JSON.stringify(PRE[10].script), DULL = '{"title":"站","beats":[{"ms":1500},{"ms":1500,"arms":"low"},{"ms":300}],"props":[{"s":"gift"}]}';
@@ -44,4 +44,215 @@ test('网页服务：存取作品、生成、挡住外站', async () => {
   await fetch(u + '/api/works/a1', { method: 'DELETE', headers: H }); assert.equal((await (await fetch(u + '/api/works')).json()).length, 0);
   const lines = (await (await fetch(u + '/api/generate', { method: 'POST', headers: H, body: JSON.stringify({ prompt: 'x' }) })).text()).trim().split('\n').map(JSON.parse); assert.equal(lines.at(-1).script.title, '送你花');
   srv.close(); srv.closeAllConnections(); f.srv.close();
+});
+
+/* —— 浏览器直连 BYOK（web/local.js）沙箱测试 —— */
+const LOCAL_JS = path.join(__dirname, '..', 'web', 'local.js');
+function makeStorage() {
+  const m = new Map();
+  return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), clear: () => m.clear() };
+}
+function loadLocal(opts = {}) {
+  const localStorage = opts.localStorage || makeStorage();
+  const sessionStorage = opts.sessionStorage || makeStorage();
+  const location = opts.location || { protocol: 'https:', origin: 'https://clawd.test', pathname: '/', search: '', hash: '', href: 'https://clawd.test/' };
+  const docHead = opts.brainDoc || '';
+  const win = { ...(opts.window || {}), Brain: opts.Brain || { doc: () => docHead } };
+  const baseFetch = opts.fetch || ((u, init) => (String(u).startsWith('/') ? Promise.reject(new TypeError('offline')) : fetch(u, init)));
+  class MockFileReader {
+    readAsDataURL(b) {
+      Promise.resolve(b.arrayBuffer ? b.arrayBuffer() : Buffer.from(b)).then(ab => {
+        this.result = 'data:image/png;base64,' + Buffer.from(ab).toString('base64');
+        this.onload && this.onload();
+      }, err => this.onerror && this.onerror(err));
+    }
+  }
+  const ctx = {
+    window: win,
+    location,
+    localStorage,
+    sessionStorage,
+    fetch: baseFetch,
+    TextDecoder,
+    TextEncoder,
+    FileReader: MockFileReader,
+    document: { title: 'Clawd', hidden: false, addEventListener() {}, createElement: () => ({ click() {} }) },
+    history: { replaceState() {} },
+    crypto: globalThis.crypto,
+    URL,
+    URLSearchParams,
+    AbortController,
+    Response,
+    ReadableStream,
+    Blob,
+    performance,
+    btoa,
+    atob,
+    setTimeout,
+    clearTimeout,
+    Brain: win.Brain,
+  };
+  win.location = location;
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(LOCAL_JS, 'utf8'), ctx, { filename: 'web/local.js' });
+  return { window: win, localStorage, sessionStorage, location };
+}
+
+test('BYOK：claude.ai 宿主已存在 window.claude 时保持原样', () => {
+  const hostClaude = { use: async () => null, tag: 'claude-ai-host' };
+  const { window: win } = loadLocal({ window: { claude: hostClaude } });
+  assert.equal(win.claude, hostClaude);
+  assert.equal(win.claude.tag, 'claude-ai-host');
+  assert.equal(win.ClawdBYOK, undefined);
+});
+
+test('BYOK OpenAI 兼容直连：Bearer、SSE 流式回调、剔除 <think>', async () => {
+  const reply = '<think>{"draft":"ignore me"}\n先构思一下动作节奏</think>\n```json\n' + GOOD + '\n```';
+  const f = await fake([reply]);
+  try {
+    const { window: win } = loadLocal();
+    win.ClawdBYOK.saveProfile({ id: 'deepseek', kind: 'openai', base: f.url + '/v1', model: 'deepseek-flash', key: 'sk-ds-test', vision: true }, false);
+    const sample = await win.claude.use('sample');
+    assert.ok(sample);
+    const chunks = [];
+    const s = await sample.json('送花', { onText: ({ text, delta }) => chunks.push({ text, delta }) });
+    assert.equal(s.title, '送你花');
+    assert.ok(chunks.length >= 2);
+    assert.equal(chunks.at(-1).text, reply);
+    assert.equal(f.seen.length, 1);
+    assert.ok(f.seen[0].url.endsWith('/chat/completions'));
+    assert.equal(f.seen[0].headers.authorization, 'Bearer sk-ds-test');
+    assert.equal(f.seen[0].body.stream, true);
+  } finally {
+    f.srv.close();
+  }
+});
+
+test('BYOK OpenRouter 直连：自动附加 HTTP-Referer 和 X-Title', async () => {
+  const seen = [];
+  const sseText = 'data: ' + JSON.stringify({ choices: [{ delta: { content: GOOD } }] }) + '\n\ndata: [DONE]\n\n';
+  const mockFetch = async (url, init) => {
+    if (String(url).startsWith('/')) throw new TypeError('offline');
+    seen.push({ url: String(url), headers: init.headers, body: JSON.parse(init.body) });
+    const enc = new TextEncoder();
+    const stream = new ReadableStream({
+      start(ctrl) {
+        for (let i = 0; i < sseText.length; i += 64) ctrl.enqueue(enc.encode(sseText.slice(i, i + 64)));
+        ctrl.close();
+      },
+    });
+    return new Response(stream, { status: 200, headers: { 'content-type': 'text/event-stream' } });
+  };
+  const { window: win } = loadLocal({ fetch: mockFetch });
+  win.ClawdBYOK.saveProfile({ id: 'openrouter', kind: 'openai', base: 'https://openrouter.ai/api/v1', model: 'anthropic/claude-sonnet-4.5', key: 'sk-or-test', vision: true }, false);
+  const sample = await win.claude.use('sample');
+  const s = await sample.json('送花');
+  assert.equal(s.title, '送你花');
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].url, 'https://openrouter.ai/api/v1/chat/completions');
+  assert.equal(seen[0].headers.authorization, 'Bearer sk-or-test');
+  assert.equal(seen[0].headers['HTTP-Referer'], 'https://clawd.test');
+  assert.equal(seen[0].headers['X-Title'], 'Clawd Studio');
+});
+
+test('BYOK Anthropic 直连：直连头与 Brain.doc() 缓存拆分', async () => {
+  const f = await fake([GOOD]);
+  try {
+    const head = 'CLAWD_BRAIN_DOC_HEADER\n';
+    const tail = '画一个送花动画';
+    const { window: win } = loadLocal({ brainDoc: head });
+    win.ClawdBYOK.saveProfile({ id: 'anthropic', kind: 'anthropic', base: f.url, model: 'claude-sonnet-4-5', key: 'sk-ant-test', vision: true }, false);
+    const sample = await win.claude.use('sample');
+    const s = await sample.json(head + tail);
+    assert.equal(s.title, '送你花');
+    assert.equal(f.seen.length, 1);
+    assert.equal(f.seen[0].url, '/v1/messages');
+    assert.equal(f.seen[0].headers['anthropic-dangerous-direct-browser-access'], 'true');
+    assert.equal(f.seen[0].headers['anthropic-version'], '2023-06-01');
+    assert.equal(f.seen[0].headers['x-api-key'], 'sk-ant-test');
+    const parts = f.seen[0].body.messages[0].content;
+    assert.equal(parts.length, 2);
+    assert.equal(parts[0].text, head);
+    assert.deepEqual(parts[0].cache_control, { type: 'ephemeral' });
+    assert.equal(parts[1].text, tail);
+  } finally {
+    f.srv.close();
+  }
+});
+
+test('BYOK 连接测试与错误分类', async () => {
+  const okSrv = await fake(['OK']);
+  const badSrv = await fake([''], 401);
+  try {
+    const { window: win } = loadLocal();
+    const res = await win.ClawdBYOK.testConnection({ id: 'deepseek', kind: 'openai', base: okSrv.url + '/v1', model: 'deepseek-flash', key: 'sk-ok' });
+    assert.equal(typeof res.ms, 'number');
+    assert.ok(res.ms >= 0);
+
+    await assert.rejects(
+      win.ClawdBYOK.testConnection({ id: 'deepseek', kind: 'openai', base: badSrv.url + '/v1', model: 'deepseek-flash', key: 'sk-bad' }),
+      { code: 'bad_key' }
+    );
+    await assert.rejects(
+      win.ClawdBYOK.testConnection({ id: 'deepseek', kind: 'openai', base: '', model: 'deepseek-flash', key: 'sk-ok' }),
+      { code: 'api_error' }
+    );
+    await assert.rejects(
+      win.ClawdBYOK.testConnection({ id: 'deepseek', kind: 'openai', base: okSrv.url + '/v1', model: ' ', key: 'sk-ok' }),
+      { code: 'api_error' }
+    );
+    await assert.rejects(
+      win.ClawdBYOK.testConnection({ id: 'deepseek', kind: 'openai', base: okSrv.url + '/v1', model: 'deepseek-flash', key: '' }),
+      { code: 'bad_key' }
+    );
+  } finally {
+    okSrv.srv.close();
+    badSrv.srv.close();
+  }
+});
+
+test('BYOK 存储位置切换与按服务商分槽清理', () => {
+  const localStorage = makeStorage();
+  const sessionStorage = makeStorage();
+  const { window: win } = loadLocal({ localStorage, sessionStorage });
+  const KEY = 'clawd-byok-v1';
+
+  win.ClawdBYOK.saveProfile({ id: 'deepseek', kind: 'openai', base: 'https://api.deepseek.com/v1', model: 'deepseek-flash', key: 'sk-ds-1', vision: true }, false);
+  assert.ok(localStorage.getItem(KEY));
+  assert.equal(sessionStorage.getItem(KEY), null);
+  assert.equal(JSON.parse(localStorage.getItem(KEY)).sessionOnly, false);
+
+  win.ClawdBYOK.saveProfile({ id: 'anthropic', kind: 'anthropic', base: 'https://api.anthropic.com', model: 'claude-sonnet-4-5', key: 'sk-ant-2', vision: true }, true);
+  assert.ok(sessionStorage.getItem(KEY));
+  assert.equal(localStorage.getItem(KEY), null);
+  assert.equal(JSON.parse(sessionStorage.getItem(KEY)).sessionOnly, true);
+
+  // 新沙箱重新读取 storage，应恢复分槽数据与激活项
+  const reloaded = loadLocal({ localStorage, sessionStorage });
+  assert.equal(reloaded.window.ClawdBYOK.activeConfig().id, 'anthropic');
+  assert.equal(reloaded.window.ClawdBYOK.getProfile('deepseek').key, 'sk-ds-1');
+
+  // 清除 deepseek 密钥不应影响 anthropic 槽位与当前激活项
+  reloaded.window.ClawdBYOK.clearProfile('deepseek');
+  assert.equal(reloaded.window.ClawdBYOK.getProfile('deepseek').key, '');
+  assert.equal(reloaded.window.ClawdBYOK.getProfile('anthropic').key, 'sk-ant-2');
+  assert.equal(reloaded.window.ClawdBYOK.activeConfig().id, 'anthropic');
+
+  // 清除当前激活的 anthropic 后 activeConfig 变为 null
+  reloaded.window.ClawdBYOK.clearProfile('anthropic');
+  assert.equal(reloaded.window.ClawdBYOK.getProfile('anthropic').key, '');
+  assert.equal(reloaded.window.ClawdBYOK.activeConfig(), null);
+});
+
+test('静态内置作品 web/works.js 与 works/ 目录同步且全部体检通过', () => {
+  const bundled = require('../web/works.js');
+  const dir = path.join(__dirname, '..', 'works');
+  const files = fs.readdirSync(dir).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)).sort();
+  assert.equal(bundled.length, files.length);
+  assert.deepEqual(bundled.map(w => w.id).sort(), files);
+  for (const w of bundled) {
+    assert.ok(w.prompt && w.script && Array.isArray(w.script.beats));
+    const c = S.check(w.script);
+    assert.deepEqual([...c.warn, ...c.life], [], w.script.title);
+  }
 });

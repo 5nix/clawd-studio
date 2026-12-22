@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Clawd 片场</title>
+<meta name="description" content="一句话生成 Clawd 像素动画。支持浏览器直连 API Key 或本地运行，编排动作、道具和特效，导出 GIF、PNG、SVG 和精灵图。">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <meta name="claude:search" content="Clawd 动画生成器，像素动画工作室。输入一句话，Claude 编排动作、道具和特效，生成 Clawd（Claude Code 吉祥物）的像素动画或造型，可继续修改，导出 GIF、PNG、SVG 和精灵图。页面上方是彩色舞台和输入框，下方是逐帧条、作品架和官方像素规格。Clawd animation maker, pixel sprite generator.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap">
@@ -18,7 +20,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans SC"
 h1{font-size:clamp(34px,5vw,52px);line-height:1.05;font-weight:900;margin:0 0 10px;letter-spacing:-.01em}
 h2{font-size:26px;line-height:1.2;font-weight:900;margin:0 0 18px}
 p{margin:0 0 12px;max-width:62ch}
-button,textarea,select{font:inherit;color:inherit}
+button,textarea,select,input{font:inherit;color:inherit}
 button{min-height:44px;padding:8px 16px;border:2px solid var(--ink);background:transparent;border-radius:0;font-weight:700;cursor:pointer}
 button:hover:not(:disabled){background:var(--ink);color:var(--bg)}
 button:disabled{opacity:.4;cursor:default}
@@ -27,8 +29,49 @@ button.go:hover:not(:disabled){background:#e58a6c;color:var(--accink)}
 button.go:active{transform:translateY(4px);box-shadow:none}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 canvas{image-rendering:pixelated;display:block}
-#top{background:var(--stage);color:var(--stageink)}
+#top{background:var(--stage);color:var(--stageink);position:relative}
 #top .in{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+#menu-btn{position:absolute;top:14px;right:max(4vw,16px);z-index:20;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 10px;background:var(--field);color:var(--stageink);border:2px solid var(--stageink);box-shadow:3px 3px 0 var(--stageink);font-size:13px;line-height:1}
+#menu-btn:hover:not(:disabled){background:var(--stageink);color:var(--stage)}
+#menu-btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--stageink)}
+#menu-tag{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#menu-dot{width:8px;height:8px;background:var(--acc);display:inline-block;flex:none}
+#menu-btn.ready #menu-dot{background:#7d9a5b}
+#api-backdrop{position:fixed;inset:0;z-index:80;background:rgba(20,20,19,.52)}
+#api-drawer{position:fixed;top:0;right:0;bottom:0;z-index:90;width:min(440px,100vw);background:var(--bg);color:var(--ink);border-left:2px solid var(--ink);display:flex;flex-direction:column;overflow:hidden}
+.dr-head{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:2px solid var(--ink);background:var(--stage);color:var(--stageink)}
+.dr-head h2{font-size:20px;margin:0;margin-right:auto}
+.dr-badge{font-size:12px;font-weight:700;padding:3px 8px;border:2px solid var(--stageink);background:var(--field);color:var(--stageink);white-space:nowrap;flex:none}
+.dr-close{min-height:36px;width:36px;padding:0;font-size:20px;line-height:1;border-color:var(--stageink);color:var(--stageink);flex:none}
+.dr-body{padding:16px 18px 24px;overflow-y:auto;display:flex;flex-direction:column;gap:14px;flex:1}
+.dr-trust{font-size:13px;line-height:1.5;padding:10px 12px;border:2px solid var(--line);border-left:4px solid var(--acc);background:var(--field);margin:0}
+.dr-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.dr-grid button{min-height:38px;padding:6px 8px;font-size:14px;position:relative}
+.dr-grid button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.dr-grid button.has-key::after{content:"";position:absolute;top:4px;right:4px;width:6px;height:6px;background:#7d9a5b}
+.dr-field{display:flex;flex-direction:column;gap:6px}
+.dr-field label{font-size:14px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.dr-field label a{font-size:13px;font-weight:500;color:var(--soft)}
+.dr-field input[type=text],.dr-field input[type=password],.dr-field input[type=url],.dr-field select{width:100%;min-height:40px;padding:7px 10px;border:2px solid var(--ink);background:var(--field);border-radius:0;font-size:14px}
+.dr-key-row{display:flex;gap:8px}
+.dr-key-row input{flex:1}
+.dr-key-row button{min-height:40px;padding:0 12px;font-size:13px;flex:none}
+.dr-chips{display:flex;flex-wrap:wrap;gap:6px}
+.dr-chips button{min-height:28px;padding:3px 8px;font-size:12px;font-weight:500;border-width:1px}
+.dr-oauth{padding:10px 12px;border:2px dashed var(--ink);display:flex;flex-direction:column;gap:8px}
+.dr-oauth button{min-height:40px;font-size:14px}
+.dr-status{font-size:13px;min-height:20px;margin:0;line-height:1.5}
+.dr-status.ok{color:light-dark(#4f6b3c,#a4c97a)}
+.dr-status.err{color:light-dark(#cf4a3c,#f07b6e)}
+.dr-adv{border-top:1px solid var(--line);padding-top:4px;margin-top:0}
+.dr-adv summary{min-height:36px;font-size:14px}
+.dr-adv-in{display:flex;flex-direction:column;gap:12px;padding-top:8px}
+.dr-foot{padding:12px 18px;border-top:2px solid var(--ink);background:var(--bg);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.dr-foot button{min-height:40px;padding:6px 14px;font-size:14px}
+.dr-foot #api-clear{margin-left:auto;border-color:var(--line);color:var(--soft)}
+.dr-foot #api-clear:hover:not(:disabled){background:#cf4a3c;border-color:#cf4a3c;color:#fff}
+@media(max-width:760px){#top{padding-top:64px}#menu-tag{display:none}}
+@media(max-width:480px){#top{padding-top:62px}#menu-btn{top:12px}.dr-head{padding:12px 14px}.dr-body{padding:14px 14px 20px}.dr-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dr-foot{padding:12px 14px}.dr-foot button{flex:1 1 auto;padding:6px 10px;white-space:nowrap}.dr-foot #api-clear{margin-left:0}}
 #view{width:100%;aspect-ratio:1;max-height:70vh;object-fit:contain;cursor:pointer}
 #view.solid{outline:2px solid var(--ink)}
 textarea{width:100%;min-height:104px;padding:12px 14px;border:2px solid var(--stageink);background:var(--field);resize:vertical;border-radius:0;font-size:18px;line-height:1.5}
@@ -36,6 +79,8 @@ textarea{width:100%;min-height:104px;padding:12px 14px;border:2px solid var(--st
 .chips{margin:14px 0 0;gap:8px}
 .chips button{font-weight:500;font-size:14px;padding:6px 12px;border-width:1px}
 #msg{min-height:26px;margin:12px 0 0;font-size:15px}
+.msg-link{min-height:0;padding:0 2px;margin-left:6px;border:0;border-bottom:2px solid currentColor;background:none;color:inherit;font-weight:700;font-size:inherit;line-height:1.2;display:inline;vertical-align:baseline}
+.msg-link:hover:not(:disabled){background:var(--stageink);color:var(--stage)}
 label.ck{display:flex;gap:8px;align-items:center;min-height:44px;font-size:15px;cursor:pointer}
 label.ck input{width:20px;height:20px;accent-color:var(--acc)}
 #bar{padding-block:18px 10px}
@@ -72,7 +117,15 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:700;min-height:44px;d
 </style>
 </head>
 <body>
-<section id="top" class="band"><div class="in">
+<section id="top" class="band">
+<button id="menu-btn" hidden aria-label="打开 API 密钥菜单" aria-haspopup="dialog" aria-controls="api-drawer" title="配置自己的 API Key">
+  <svg viewBox="0 0 12 12" width="18" height="18" shape-rendering="crispEdges" aria-hidden="true">
+    <path fill="currentColor" d="M1 2h10v2H1zM1 5h10v2H1zM1 8h10v2H1z"/>
+  </svg>
+  <span id="menu-tag">API 密钥</span>
+  <i id="menu-dot" aria-hidden="true"></i>
+</button>
+<div class="in">
   <canvas id="view" width="960" height="960" role="img" aria-label="Clawd 动画舞台，点击播放或暂停"></canvas>
   <div>
     <h1>Clawd 片场</h1>
@@ -93,7 +146,7 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:700;min-height:44px;d
   <div class="row">
     <span id="name"></span>
     <button id="undo" aria-label="上一版">上一版</button><button id="redo" aria-label="下一版">下一版</button>
-    <button id="look" hidden>让 Claude 看图精修</button>
+    <button id="look" hidden>看图精修</button>
   </div>
   <div class="row">
     <button id="play">暂停</button>
@@ -134,5 +187,64 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:700;min-height:44px;d
     <p style="font-size:14px">非官方同人工具。Clawd 形象归 Anthropic 所有，公开或商用前请先确认授权。</p>
   </div>
 </div></section>
-<script src="local.js"></script><script src="props.js"></script><script src="engine.js"></script><script src="presets.js"></script><script src="life.js"></script><script src="brain.js"></script><script src="theater.js"></script><script src="app.js"></script>
+<div id="api-backdrop" hidden></div>
+<aside id="api-drawer" role="dialog" aria-modal="true" aria-labelledby="api-title" hidden>
+  <div class="dr-head">
+    <h2 id="api-title">API 密钥设置</h2>
+    <span id="api-mode" class="dr-badge">未配置</span>
+    <button id="api-close" class="dr-close" aria-label="关闭设置">×</button>
+  </div>
+  <div class="dr-body">
+    <p class="dr-trust">密钥仅存在你的浏览器本地，请求直接从浏览器发往你选择的模型服务商，不经过本站服务器。</p>
+    <div class="dr-field">
+      <label>选择服务商</label>
+      <div id="api-providers" class="dr-grid" role="group" aria-label="模型服务商"></div>
+      <p id="api-note" class="note" style="margin:2px 0 0;font-size:13px"></p>
+    </div>
+    <div id="api-oauth-row" class="dr-oauth" hidden>
+      <button id="api-oauth" type="button">一键登录 OpenRouter 获取密钥</button>
+      <span class="note" style="font-size:12px">通过 OAuth PKCE 授权免手动复制，密钥直接回填到当前浏览器。</span>
+    </div>
+    <div class="dr-field">
+      <label for="api-key">API Key <a id="api-key-link" href="#" target="_blank" rel="noopener noreferrer" hidden>获取密钥 ↗</a></label>
+      <div class="dr-key-row">
+        <input id="api-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-...">
+        <button id="api-eye" type="button" aria-label="显示或隐藏密钥">显示</button>
+      </div>
+    </div>
+    <div class="dr-field">
+      <label for="api-model">模型名称</label>
+      <input id="api-model" type="text" list="api-model-list" spellcheck="false" placeholder="例如 deepseek-flash">
+      <datalist id="api-model-list"></datalist>
+      <div id="api-model-chips" class="dr-chips"></div>
+    </div>
+    <details id="api-adv" class="dr-adv">
+      <summary>高级选项（接口地址 / 协议 / 视觉 / 缓存方式）</summary>
+      <div class="dr-adv-in">
+        <div class="dr-field">
+          <label for="api-base">接口地址（Base URL）</label>
+          <input id="api-base" type="url" spellcheck="false" placeholder="https://api.deepseek.com/v1">
+        </div>
+        <div class="dr-field">
+          <label for="api-kind">接口协议</label>
+          <select id="api-kind"><option value="openai">OpenAI 兼容（/chat/completions）</option><option value="anthropic">Anthropic Messages（/v1/messages）</option></select>
+        </div>
+        <div class="dr-field">
+          <label for="api-deep-model">精细模式模型（可选，留空同主模型）</label>
+          <input id="api-deep-model" type="text" spellcheck="false" placeholder="例如 deepseek-v4-pro">
+        </div>
+        <label class="ck" style="min-height:32px;font-size:14px"><input type="checkbox" id="api-vision" checked>启用看图精修（需模型支持多模态视觉）</label>
+        <label class="ck" style="min-height:32px;font-size:14px"><input type="checkbox" id="api-session">仅本次会话保存（关闭标签页后自动清除）</label>
+      </div>
+    </details>
+    <p id="api-status" class="dr-status" role="status" aria-live="polite"></p>
+    <p class="note" style="font-size:12px;margin:0">不填密钥也可以免费浏览示例、手改剧本、按关键词拼装和导出 GIF。<a href="explain.html" style="color:inherit;font-weight:700">查看原理图解</a></p>
+  </div>
+  <div class="dr-foot">
+    <button id="api-save" class="go" type="button">保存并使用</button>
+    <button id="api-test" type="button">测试连接</button>
+    <button id="api-clear" type="button">清除密钥</button>
+  </div>
+</aside>
+<script src="local.js"></script><script src="props.js"></script><script src="engine.js"></script><script src="presets.js"></script><script src="works.js"></script><script src="life.js"></script><script src="brain.js"></script><script src="theater.js"></script><script src="app.js"></script>
 </body></html>

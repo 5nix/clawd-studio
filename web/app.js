@@ -16,7 +16,16 @@ function paint(cv, r, i, back) { // 把第 i 帧画到任意画布
   x.drawImage(buf, 0, 0, cv.width, cv.height);
 }
 const back = () => bg === 'auto' ? R.bg : bg;
+let openApiDrawer = null;
 const say = m => { $('msg').textContent = m || ''; };
+const sayKeyPrompt = (m, label = '配置密钥', fallback = '') => {
+  const el = $('msg');
+  if (!openApiDrawer) { el.textContent = (m || '') + fallback; return; }
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'msg-link'; b.textContent = label;
+  b.onclick = openApiDrawer;
+  el.replaceChildren(document.createTextNode(m || ''), b);
+};
 
 // —— 舞台 ——
 let groups = [];
@@ -73,7 +82,16 @@ function shelf() {
     const c = { cv, script: it.script }; c.r = C.render(it.script); paint(cv, c.r, Math.floor(c.r.frames.length / 2), c.r.bg); cards.push(c); seen.observe(cv); return d;
   }));
 }
-const KEY = 'clawd-works';
+const KEY = 'clawd-works', HIDE_KEY = 'clawd-works-hidden';
+const SEED = Array.isArray(window.CLAWD_WORKS) ? window.CLAWD_WORKS.filter(m => m && m.script && Array.isArray(m.script.beats)) : [];
+function loadLocalMine() {
+  let saved = [], hidden = new Set();
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '[]').filter(m => m && m.script); } catch (e) {}
+  try { hidden = new Set(JSON.parse(localStorage.getItem(HIDE_KEY) || '[]')); } catch (e) {}
+  const seenIds = new Set(saved.map(m => m.id));
+  const seeded = SEED.filter(m => !seenIds.has(m.id) && !hidden.has(m.id)).map(m => JSON.parse(JSON.stringify(m)));
+  return [...saved, ...seeded].sort((a, b) => (+b.at || 0) - (+a.at || 0));
+}
 async function save(prompt, script) {
   const it = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), prompt: prompt.slice(0, 600), script, at: Date.now() };
   mine = [it, ...mine]; if (tab === 'me') shelf();
@@ -84,12 +102,23 @@ async function save(prompt, script) {
 }
 async function drop(id) {
   const old = mine; mine = mine.filter(m => m.id !== id); shelf();
-  try { if (db && uid) await db.doc('data/users/' + uid + '/' + id).delete(); else localStorage.setItem(KEY, JSON.stringify(mine)); }
+  try {
+    if (db && uid) await db.doc('data/users/' + uid + '/' + id).delete();
+    else {
+      localStorage.setItem(KEY, JSON.stringify(mine));
+      if (SEED.some(m => m.id === id)) {
+        let hidden = [];
+        try { hidden = JSON.parse(localStorage.getItem(HIDE_KEY) || '[]'); } catch (e) {}
+        if (!hidden.includes(id)) hidden.push(id);
+        localStorage.setItem(HIDE_KEY, JSON.stringify(hidden));
+      }
+    }
+  }
   catch (e) { mine = old; shelf(); say('删除失败，请再试一次。'); }
 }
 
 // —— 生成 ——
-const ERR = { not_granted: '没有获得使用 Claude 的许可，这次用关键词拼了一版。重新打开页面可以再次允许。', rate_limited: '请求太频繁或用量到上限了，请稍后再试。', session_expired: '登录过期了，请重新登录 Claude。', refused: 'Claude 不方便画这个，换个说法试试。', invalid_json: '这次的剧本没写完整，请再点一次。', empty_completion: '这次没有生成内容，请换个说法再试。', images_unavailable: '这里不能发送图片，看图精修用不了。' };
+const ERR = { not_granted: '没有获得使用模型的许可，这次用关键词拼了一版。', bad_key: 'API 密钥无效或没有权限，请点右上角菜单检查密钥。', rate_limited: '请求太频繁或用量到上限了，请稍后再试。', session_expired: '登录过期了，请重新登录。', refused: '模型不方便画这个，换个说法试试。', invalid_json: '这次的剧本没写完整，请再点一次。', empty_completion: '这次没有生成内容，请换个说法再试。', images_unavailable: '这里不能发送图片，看图精修用不了。' };
 async function sheetBlob() {
   const pick = groups.length <= 16 ? groups : Array.from({ length: 16 }, (_, i) => groups[Math.floor(i * groups.length / 16)]);
   const S = 288, cv = Object.assign(document.createElement('canvas'), { width: S * 4, height: S * Math.ceil(pick.length / 4) }), x = cv.getContext('2d'), one = Object.assign(document.createElement('canvas'), { width: S, height: S });
@@ -104,15 +133,23 @@ async function run(mode) {
   if (!req && mode !== 'look') { say('先写一句话，告诉 Clawd 要演什么。'); $('ask').focus(); return; }
   const offline = () => { const s = Brain.local(req), k = s.known; delete s.known; push(s, req); save(req, s); return k; };
   if (!sample) {
-    if (mode !== 'new') { say((window.clawdHint || '修改需要 Claude，当前页面连不上它。') + '可以直接改下面的剧本。'); return; }
-    const why = window.clawdHint || '当前页面连不上 Claude。'; say(why + (offline() ? '先用关键词拼了一版。' : '也没认出关键词，先让 Clawd 站着等你。')); return;
+    if (mode !== 'new') { sayKeyPrompt((window.clawdHint || '修改需要大模型，当前页面还没配置密钥。') + '可以直接改下面的剧本，或', '配置密钥', '在支持模型的环境里打开。'); return; }
+    const why = window.clawdHint || '当前页面还没配置模型密钥。';
+    sayKeyPrompt(why + (offline() ? ' 先用关键词拼了一版。' : ' 也没认出关键词，先让 Clawd 站着等你。'));
+    return;
   }
   const goal = mode === 'look' ? cur.prompt : req, name = mode === 'edit' ? cur.prompt + '；' + req : goal;
   const imgs = mode === 'look' ? [await sheetBlob()] : null;
   lock(true); TH.reset(busy.k = mode === 'look' ? 'watch' : 'think'); const scene = (k, n) => { if (busy) busy.k = k; TH.to(k, n); }; ctl = new AbortController(); const t0 = Date.now(); let phase = mode === 'look' ? 'Clawd 正在看回放' : 'Clawd 正在构思';
   const timer = setInterval(() => say(`${phase}… ${Math.round((Date.now() - t0) / 1000)} 秒`), 500);
   try {
-    const opt = { modelTier: $('deep').checked ? 'complex' : 'default', cache: false, signal: ctl.signal, onText: ({ text }) => { const n = (text.match(/"ms"|"do"/g) || []).length; if (/"beats"/.test(text)) { phase = `正在排第 ${n} 拍`; scene('beats', n); } else if (/"sprites"/.test(text)) { phase = '正在画道具'; scene('draw'); } else if (/"acting"/.test(text)) { phase = '正在设计表演'; scene('act'); } } };
+    const opt = { modelTier: $('deep').checked ? 'complex' : 'default', cache: false, signal: ctl.signal, onText: ({ text, thinking }) => {
+      if (thinking && !text) { if (phase !== 'Clawd 正在深度思考') { phase = 'Clawd 正在深度思考'; scene('think'); say(`${phase}… ${Math.round((Date.now() - t0) / 1000)} 秒`); } return; }
+      const n = (text.match(/"ms"|"do"/g) || []).length;
+      if (/"beats"/.test(text)) { phase = `正在排第 ${n} 拍`; scene('beats', n); }
+      else if (/"sprites"/.test(text)) { phase = '正在画道具'; scene('draw'); }
+      else if (/"acting"/.test(text)) { phase = '正在设计表演'; scene('act'); }
+    } };
     if (imgs) opt.images = imgs;
     let s = await sample.json(Brain.buildPrompt(goal, mode === 'new' ? null : cur.script, mode === 'look', mode === 'look' ? Life.check(C, cur.script).en : null), opt);
     if (Array.isArray(s)) s = s[0];
@@ -124,7 +161,7 @@ async function run(mode) {
       try { let s2 = await sample.json(Brain.buildPrompt(goal, s, true, life.en, true), { ...opt, onText: undefined }); if (Array.isArray(s2)) s2 = s2[0]; if (s2 && Array.isArray(s2.beats) && s2.beats.length) { C.render(s2); const l2 = Life.check(C, s2); if (l2.en.length <= life.en.length) { s = s2; life = l2; } } }
       catch (e) { if (e && e.code === 'cancelled') throw e; } // 第二遍失败就用第一版
     }
-    lock(false); push(s, name); finale('done'); save(name, s); say(mode === 'look' ? '精修好了。不喜欢可以点“上一版”。' : life.zh.length > 1 ? `做好了。体检发现：${life.zh.slice(0, 2).join('、')}。可以点“让 Claude 看图精修”。` : '做好了。想调整就再写一句，点“在这个基础上改”。');
+    lock(false); push(s, name); finale('done'); save(name, s); say(mode === 'look' ? '精修好了。不喜欢可以点“上一版”。' : life.zh.length > 1 ? `做好了。体检发现：${life.zh.slice(0, 2).join('、')}。可以点“看图精修”。` : '做好了。想调整就再写一句，点“在这个基础上改”。');
   } catch (e) {
     lock(false); const code = e && e.code;
     if (code === 'cancelled') { say('已停止。'); finale('cut'); }
@@ -179,10 +216,19 @@ function start(d) {
 }
 const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(() => ({ hist: hist.slice(-8), at: Math.max(0, at - Math.max(0, hist.length - 8)), ask: $('ask').value }));
+mine = loadLocalMine();
 if (hot && hot.ready) hot.ready(start); else start(hot && hot.data);
-try { mine = JSON.parse(localStorage.getItem(KEY) || '[]').filter(m => m && m.script); } catch (e) {}
 const use = n => window.claude && window.claude.use ? window.claude.use(n).catch(() => null) : Promise.resolve(null);
-use('sample').then(async s => { sample = s; if (s) { const l = await s.limits().catch(() => null); $('look').hidden = !(l && l.images); } });
+async function refreshSample() {
+  sample = await use('sample');
+  if (sample) {
+    const l = await sample.limits().catch(() => null);
+    $('look').hidden = !(l && l.images);
+  } else {
+    $('look').hidden = true;
+  }
+}
+refreshSample();
 use('downloads').then(d => { downloads = d; if (!d && window.claude) for (const i of ['gif', 'size', 'png', 'svg', 'sheet']) $(i).hidden = true; });
 Promise.all([use('db'), use('user')]).then(async ([d, u]) => {
   if (!d || !u) return; const id = await u.id(); if (!id) return; db = d; uid = id;
@@ -192,4 +238,170 @@ Promise.all([use('db'), use('user')]).then(async ([d, u]) => {
     if (tab === 'me') shelf();
   }, () => {});
 }).catch(() => {});
+
+// —— 右上角像素菜单 & 浏览器直连 API 配置 ——
+if (window.ClawdBYOK) {
+  const B = window.ClawdBYOK;
+  const btn = $('menu-btn'), dr = $('api-drawer'), bd = $('api-backdrop');
+  let curPid = (B.activeConfig() || B.getStore()).active || (B.activeConfig() ? B.activeConfig().id : 'deepseek');
+  if (!B.PRESETS.some(p => p.id === curPid)) curPid = 'deepseek';
+  btn.hidden = false;
+
+  const setStatus = (msg, cls) => { const el = $('api-status'); el.textContent = msg || ''; el.className = 'dr-status' + (cls ? ' ' + cls : ''); };
+  const readForm = () => ({
+    id: curPid,
+    kind: $('api-kind').value,
+    base: $('api-base').value.trim(),
+    model: $('api-model').value.trim(),
+    deepModel: $('api-deep-model').value.trim(),
+    key: $('api-key').value.trim(),
+    vision: $('api-vision').checked,
+  });
+
+  function updateBadge() {
+    const active = B.activeConfig(), srv = B.getServer();
+    if (active) {
+      btn.classList.add('ready');
+      $('menu-tag').textContent = active.model || B.presetOf(active.id).name;
+      btn.title = `浏览器直连：${B.presetOf(active.id).name} / ${active.model}`;
+      $('api-mode').textContent = '浏览器直连';
+    } else if (srv && srv.ready) {
+      btn.classList.add('ready');
+      $('menu-tag').textContent = srv.model || '本地服务';
+      btn.title = `本地服务（.env）：${srv.model}`;
+      $('api-mode').textContent = '本地 .env';
+    } else {
+      btn.classList.remove('ready');
+      $('menu-tag').textContent = 'API 密钥';
+      btn.title = '配置自己的 API Key（浏览器直连）';
+      $('api-mode').textContent = '未配置';
+    }
+  }
+
+  function renderProviders() {
+    const st = B.getStore();
+    $('api-providers').replaceChildren(...B.PRESETS.map(p => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = p.name;
+      b.setAttribute('aria-pressed', p.id === curPid);
+      if (st.profiles[p.id] && st.profiles[p.id].key) b.classList.add('has-key');
+      b.onclick = () => { curPid = p.id; loadProvider(p.id); };
+      return b;
+    }));
+  }
+
+  function loadProvider(id) {
+    const p = B.presetOf(id), cfg = B.getProfile(id);
+    renderProviders();
+    $('api-note').textContent = p.note;
+    $('api-key').value = cfg.key;
+    $('api-key').type = 'password';
+    $('api-key').placeholder = p.keyHint || 'sk-...';
+    $('api-eye').textContent = '显示';
+    const lk = $('api-key-link');
+    if (p.keyUrl) { lk.href = p.keyUrl; lk.hidden = false; } else { lk.hidden = true; }
+    $('api-oauth-row').hidden = !(p.oauth && B.canOAuth());
+    $('api-model').value = cfg.model;
+    $('api-model-list').replaceChildren(...p.models.map(m => { const o = document.createElement('option'); o.value = m; return o; }));
+    $('api-model-chips').replaceChildren(...p.models.map(m => {
+      const c = document.createElement('button'); c.type = 'button'; c.textContent = m;
+      c.onclick = () => { $('api-model').value = m; };
+      return c;
+    }));
+    $('api-base').value = cfg.base;
+    $('api-kind').value = cfg.kind;
+    $('api-deep-model').value = cfg.deepModel;
+    $('api-vision').checked = cfg.vision;
+    $('api-session').checked = !!B.getStore().sessionOnly;
+    $('api-adv').open = id === 'custom';
+    setStatus('');
+  }
+
+  function openDrawer() {
+    const active = B.activeConfig();
+    if (active) curPid = active.id;
+    loadProvider(curPid);
+    updateBadge();
+    bd.hidden = false; dr.hidden = false;
+    $('api-key').focus();
+  }
+  openApiDrawer = openDrawer;
+  function closeDrawer() { bd.hidden = true; dr.hidden = true; btn.focus(); }
+
+  btn.onclick = openDrawer;
+  $('api-close').onclick = closeDrawer;
+  bd.onclick = closeDrawer;
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !dr.hidden) closeDrawer(); });
+  $('api-eye').onclick = () => { const k = $('api-key'), show = k.type === 'password'; k.type = show ? 'text' : 'password'; $('api-eye').textContent = show ? '隐藏' : '显示'; };
+
+  $('api-save').onclick = async () => {
+    const cfg = readForm();
+    if (!cfg.base) return setStatus('请填写接口地址（Base URL）。', 'err');
+    if (!/^https?:\/\//i.test(cfg.base)) return setStatus('接口地址需以 http:// 或 https:// 开头。', 'err');
+    if (!cfg.model) return setStatus('请填写模型名称。', 'err');
+    if (cfg.id !== 'custom' && !cfg.key) return setStatus('请先填写 API Key。', 'err');
+    B.saveProfile(cfg, $('api-session').checked);
+    $('api-base').value = B.getProfile(cfg.id).base;
+    await refreshSample();
+    updateBadge();
+    renderProviders();
+    setStatus(`已保存并切换为 ${B.presetOf(cfg.id).name}（${cfg.model}）。`, 'ok');
+    say(`已启用浏览器直连：${B.presetOf(cfg.id).name} / ${cfg.model}`);
+    setTimeout(() => { if (!dr.hidden) closeDrawer(); }, 450);
+  };
+
+  $('api-test').onclick = async () => {
+    const cfg = readForm();
+    $('api-test').disabled = true;
+    setStatus('正在从浏览器直连测试…');
+    try {
+      const r = await B.testConnection(cfg);
+      setStatus(`连接成功（${r.ms} ms），可以保存并开始生成。`, 'ok');
+    } catch (e) {
+      setStatus(e.detail || e.message || '连接失败。', 'err');
+    } finally {
+      $('api-test').disabled = false;
+    }
+  };
+
+  $('api-clear').onclick = async () => {
+    B.clearProfile(curPid);
+    await refreshSample();
+    updateBadge();
+    loadProvider(curPid);
+    const active = B.activeConfig(), srv = B.getServer();
+    if (active) {
+      setStatus(`已清除 ${B.presetOf(curPid).name} 密钥，当前仍使用 ${B.presetOf(active.id).name}。`, 'ok');
+    } else if (srv && srv.ready) {
+      setStatus(`已清除浏览器密钥，回退到本地服务（${srv.model}）。`, 'ok');
+      say(`已切回本地服务（${srv.model}）。`);
+    } else {
+      setStatus('已清除浏览器保存的密钥。', 'ok');
+      say('已清除密钥。');
+    }
+  };
+
+  $('api-oauth').onclick = async () => {
+    try {
+      setStatus('正在跳转到 OpenRouter 授权页…');
+      await B.startOpenRouterOAuth();
+    } catch (e) {
+      setStatus(e.detail || e.message, 'err');
+    }
+  };
+
+  B.onChange(() => { updateBadge(); refreshSample(); });
+  updateBadge();
+  B.finishOpenRouterOAuth().then(async key => {
+    if (key) {
+      curPid = 'openrouter';
+      await refreshSample();
+      updateBadge();
+      say('已完成 OpenRouter 一键授权，可以直接输入一句话生成动画。');
+    }
+  }).catch(e => {
+    sayKeyPrompt((e.detail || e.message || 'OpenRouter 授权失败，请重试或手动粘贴密钥。') + ' ', '打开设置');
+  });
+}
 }

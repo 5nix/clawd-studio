@@ -1,0 +1,694 @@
+{
+ "prompt": "在春节上收到红包很开心，但是被别人抢走了",
+ "at": 1797954690596,
+ "script": {
+  "acting": "春节灯笼下，Clawd 先瞄见右上角飘来一只闪闪发亮的红包，伸手稳稳接住，乐得蹦起来闭眼美滋滋摇晃；没留神一个小家伙从右边踮脚溜过来，趁他闭眼嗖地一把抢走，还在远处回头得意晃了晃。Clawd 还对着空气开心了一拍，低头一看手空了，僵住转头大喊，气得跺脚挥拳，最后垂头丧气叹气等下一轮。",
+  "title": "红包被抢啦",
+  "bg": "k",
+  "ground": "N",
+  "rim": {
+   "side": "T",
+   "color": "q"
+  },
+  "sprites": {
+   "lantern": {
+    "frames": [
+     [
+      "....y....",
+      "...Oyy...",
+      "..Rrrrr..",
+      ".Rrrryrr.",
+      "RrrYryrrr",
+      "RrrrYrrYr",
+      "uRrryrRru",
+      ".uRrrrRu.",
+      "...Oyy...",
+      "...y.y...",
+      "..y...y.."
+     ],
+     [
+      "....y....",
+      "...Oyy...",
+      "..Rrrrr..",
+      ".RrrrYrr.",
+      "RrrryrYrr",
+      "RrrYryrrr",
+      "uRrrYrRru",
+      ".uRrrrRu.",
+      "...Oyy...",
+      "....y.y..",
+      "...y...y."
+     ]
+    ]
+   },
+   "hongbao": {
+    "grip": [
+     [
+      1,
+      5
+     ]
+    ],
+    "frames": [
+     [
+      ".........",
+      "....rr...",
+      "...rYrr..",
+      "..rrYrr..",
+      "..rryru..",
+      "..Rrrru..",
+      "..uRuu...",
+      ".........",
+      "........."
+     ],
+     [
+      "..rrrrr..",
+      ".rryYyrr.",
+      ".rrryrru.",
+      ".rRryrru.",
+      ".rRrYrru.",
+      ".uRrrrru.",
+      ".uRrrrru.",
+      "..uuuuu..",
+      "........."
+     ],
+     [
+      ".yrrrrry.",
+      ".ryrrryr.",
+      ".rryYyrr.",
+      ".rrYwYrr.",
+      ".rryyyrr.",
+      ".rRRRRRr.",
+      ".rRrrrRr.",
+      ".rRrrrRr.",
+      ".uyyyyyu."
+     ],
+     [
+      ".yrrrrrw.",
+      ".ryrrryY.",
+      ".rryyyrr.",
+      ".rrYYYrr.",
+      ".rrywyrr.",
+      ".rRRRRRr.",
+      ".rRrrrRr.",
+      ".rRrrrRr.",
+      ".uyyyyyu."
+     ]
+    ]
+   },
+   "thief": {
+    "frames": [
+     [
+      "..w...w....",
+      ".wlw.wlg...",
+      ".wlllllg...",
+      ".BBBBBBBm..",
+      "Bw@BBw@Bm..",
+      ".glllllg...",
+      ".lbbbbbmm..",
+      "llbBbbbmm..",
+      "..lbbbbb...",
+      "..gb..bg...",
+      ".gb....bg..",
+      ".ll....ll.."
+     ],
+     [
+      "..w...w....",
+      ".wlw.wlg...",
+      ".wlllllg...",
+      ".BBBBBBBm..",
+      "Bw@BBw@Bm..",
+      ".glllllg...",
+      "llbbbbbmm..",
+      ".lbBbbbmm..",
+      "..lbbbbb...",
+      "...gbbg....",
+      "...b..b....",
+      "..ll..ll..."
+     ],
+     [
+      "..w...w....",
+      ".wlw.wlg...",
+      ".wlllllg...",
+      "BBBBBBBBm..",
+      "@wBB@wBBm..",
+      ".glllllg...",
+      "lbbbbbbmm..",
+      "l.bBbbbmm..",
+      "..lbbbbbm..",
+      ".gb....bg..",
+      ".ll.....bg.",
+      "........ll."
+     ],
+     [
+      "....w...w..",
+      "...glw.wlw.",
+      "...glllllw.",
+      "..mBBBBBBB.",
+      "..mB@wBB@wB",
+      "...glllllg.",
+      "..mmbbbbbll",
+      "..mmbbbBbl.",
+      "...bbbbbl..",
+      "..gb...bg..",
+      ".ll.....bg.",
+      ".........ll"
+     ],
+     [
+      "...w...w...",
+      "..glw.wlw..",
+      "..glllllw..",
+      ".mBBBBBBB..",
+      ".mB@wBB@wB.",
+      "..glllllg..",
+      ".mmbbbbblll",
+      ".mmbbbBb.l.",
+      "..bbbbbl...",
+      "...gbbg....",
+      "...b..b....",
+      "..ll..ll..."
+     ],
+     [
+      "..w...w....",
+      ".wlw.wlg...",
+      ".wlllllg...",
+      ".BBBBBBBm..",
+      "Bw@BBw@Bm..",
+      ".glllllg.l.",
+      ".lbbbbbmml.",
+      "llbbBbbmm..",
+      "..lbbbbm...",
+      "..gb..bg...",
+      "..gb..bg...",
+      "..ll..ll..."
+     ]
+    ]
+   }
+  },
+  "beats": [
+   {
+    "ms": 420,
+    "x": -7,
+    "y": 0,
+    "view": "front",
+    "arms": "side",
+    "legs": "stand",
+    "eyes": "normal",
+    "crouch": 0,
+    "tilt": 0,
+    "lean": 0,
+    "lookX": 0,
+    "lookY": 0
+   },
+   {
+    "ms": 80,
+    "eyes": "closed"
+   },
+   {
+    "ms": 330,
+    "view": "right",
+    "lookX": 1,
+    "lookY": 0,
+    "eyes": "big",
+    "tilt": 0,
+    "crouch": 1
+   },
+   {
+    "ms": 170,
+    "crouch": 0,
+    "bob": 1,
+    "tilt": 0,
+    "lean": 1,
+    "armR": "raise",
+    "armL": "mid",
+    "eyes": "tall",
+    "legs": "walk1"
+   },
+   {
+    "ms": 330,
+    "bob": 0,
+    "lean": 0,
+    "crouch": 1,
+    "armR": "raise",
+    "armL": "side",
+    "legs": "stand",
+    "eyes": "big",
+    "lookX": 1
+   },
+   {
+    "ms": 170,
+    "crouch": 2,
+    "eyes": "closed",
+    "armR": "mid",
+    "armL": "low",
+    "legs": "dig"
+   },
+   {
+    "ms": 420,
+    "y": 3,
+    "crouch": 0,
+    "view": "front",
+    "lookX": 0,
+    "armR": "fwd",
+    "armL": "up",
+    "eyes": "happy",
+    "legs": "kickR",
+    "say": "YAY!"
+   },
+   {
+    "ms": 170,
+    "y": 0,
+    "crouch": 2,
+    "armL": "mid",
+    "armR": "mid",
+    "legs": "splay",
+    "eyes": "happy"
+   },
+   {
+    "ms": 420,
+    "crouch": 0,
+    "legs": "stand",
+    "tilt": 1,
+    "armL": "hip",
+    "armR": "mid",
+    "eyes": "bliss",
+    "say": ""
+   },
+   {
+    "ms": 330,
+    "tilt": -1,
+    "eyes": "happy"
+   },
+   {
+    "ms": 330,
+    "tilt": 1,
+    "eyes": "bliss",
+    "armL": "belly",
+    "armR": "mid"
+   },
+   {
+    "ms": 170,
+    "tilt": 0,
+    "lean": -1,
+    "crouch": 1,
+    "eyes": "bliss",
+    "armR": "mid",
+    "armL": "hip"
+   },
+   {
+    "ms": 420,
+    "lean": 0,
+    "crouch": 0,
+    "eyes": "happy",
+    "armR": "mid",
+    "armL": "hip"
+   },
+   {
+    "ms": 420,
+    "view": "right",
+    "eyes": "normal",
+    "lookX": 1,
+    "lookY": 1,
+    "armL": "side",
+    "tilt": 1
+   },
+   {
+    "ms": 660,
+    "eyes": "tall",
+    "tilt": 0,
+    "lookY": 0,
+    "armR": "mid",
+    "armL": "side",
+    "crouch": 0,
+    "say": "HEY!"
+   },
+   {
+    "ms": 170,
+    "crouch": 2,
+    "lean": -1,
+    "eyes": "angry",
+    "armR": "low",
+    "armL": "low",
+    "legs": "dig"
+   },
+   {
+    "ms": 330,
+    "crouch": 0,
+    "lean": 2,
+    "x": -4,
+    "armR": "reach",
+    "armL": "raise",
+    "legs": "walk1",
+    "eyes": "angry"
+   },
+   {
+    "ms": 170,
+    "x": -5,
+    "lean": 1,
+    "armR": "mid",
+    "armL": "hip",
+    "legs": "dig",
+    "eyes": "angry"
+   },
+   {
+    "ms": 660,
+    "view": "front",
+    "lean": 0,
+    "lookX": 0,
+    "crouch": 2,
+    "arms": "down",
+    "legs": "stand",
+    "eyes": "sad",
+    "say": ""
+   },
+   {
+    "ms": 170,
+    "eyes": "closed",
+    "crouch": 3,
+    "tilt": 1
+   },
+   {
+    "ms": 330,
+    "x": -7,
+    "crouch": 0,
+    "tilt": 0,
+    "arms": "side",
+    "eyes": "normal"
+   }
+  ],
+  "props": [
+   {
+    "s": "lantern",
+    "at": "world",
+    "dx": -18,
+    "dy": 33,
+    "z": "back",
+    "every": 4,
+    "enter": "cut",
+    "exit": "cut"
+   },
+   {
+    "s": "lantern",
+    "at": "world",
+    "dx": 18,
+    "dy": 33,
+    "z": "back",
+    "every": 4,
+    "seq": [
+     1,
+     0
+    ],
+    "enter": "cut",
+    "exit": "cut"
+   },
+   {
+    "s": "hongbao",
+    "at": "world",
+    "from": 2,
+    "to": 3,
+    "every": 1,
+    "seq": [
+     0,
+     1,
+     2
+    ],
+    "enter": "cut",
+    "exit": "cut",
+    "path": [
+     [
+      2,
+      16,
+      26
+     ],
+     [
+      3,
+      9,
+      20
+     ],
+     [
+      3.9,
+      6,
+      17
+     ]
+    ]
+   },
+   {
+    "s": "hongbao",
+    "at": "handR",
+    "z": "front",
+    "from": 4,
+    "to": 10,
+    "every": 3,
+    "seq": [
+     2,
+     3
+    ],
+    "enter": "cut",
+    "exit": "cut"
+   },
+   {
+    "s": "thief",
+    "at": "world",
+    "from": 8,
+    "to": 10,
+    "every": 2,
+    "seq": [
+     0,
+     1
+    ],
+    "enter": "cut",
+    "exit": "cut",
+    "path": [
+     [
+      8,
+      28,
+      0
+     ],
+     [
+      9.5,
+      15,
+      0
+     ],
+     [
+      10.9,
+      9,
+      0
+     ]
+    ]
+   },
+   {
+    "s": "thief",
+    "at": "world",
+    "from": 11,
+    "to": 11,
+    "every": 1,
+    "seq": [
+     2
+    ],
+    "enter": "cut",
+    "exit": "cut",
+    "dx": 6,
+    "dy": 0
+   },
+   {
+    "s": "hongbao",
+    "at": "world",
+    "from": 11,
+    "to": 11,
+    "seq": [
+     2
+    ],
+    "enter": "cut",
+    "exit": "cut",
+    "dx": 3,
+    "dy": 8
+   },
+   {
+    "s": "thief",
+    "at": "world",
+    "from": 12,
+    "to": 12,
+    "every": 1,
+    "seq": [
+     3,
+     4
+    ],
+    "enter": "cut",
+    "exit": "cut",
+    "path": [
+     [
+      12,
+      7,
+      0
+     ],
+     [
+      12.9,
+      11,
+      0
+     ]
+    ]
+   },
+   {
+    "s": "hongbao",
+    "at": "world",
+    "from": 12,
+    "to": 12,
+    "every": 2,
+    "seq": [
+     2,
+     3
+    ],
+    "enter": "cut",
+    "exit": "cut",
+    "path": [
+     [
+      12,
+      14,
+      3
+     ],
+     [
+      12.9,
+      18,
+      3
+     ]
+    ]
+   },
+   {
+    "s": "thief",
+    "at": "world",
+    "from": 13,
+    "to": 13,
+    "every": 2,
+    "seq": [
+     5
+    ],
+    "enter": "cut",
+    "exit": "cut",
+    "dx": 11,
+    "dy": 0
+   },
+   {
+    "s": "hongbao",
+    "at": "world",
+    "from": 13,
+    "to": 13,
+    "every": 2,
+    "seq": [
+     3
+    ],
+    "enter": "cut",
+    "exit": "cut",
+    "dx": 18,
+    "dy": 4
+   },
+   {
+    "s": "thief",
+    "at": "world",
+    "from": 14,
+    "to": 14,
+    "every": 1,
+    "seq": [
+     3,
+     4
+    ],
+    "enter": "cut",
+    "exit": "cut",
+    "path": [
+     [
+      14,
+      11,
+      0
+     ],
+     [
+      14.7,
+      30,
+      0
+     ]
+    ]
+   },
+   {
+    "s": "hongbao",
+    "at": "world",
+    "from": 14,
+    "to": 14,
+    "every": 2,
+    "seq": [
+     2,
+     3
+    ],
+    "enter": "cut",
+    "exit": "cut",
+    "path": [
+     [
+      14,
+      18,
+      4
+     ],
+     [
+      14.7,
+      37,
+      4
+     ]
+    ]
+   }
+  ],
+  "fx": [
+   {
+    "t": "sparkle",
+    "at": "handR",
+    "from": 4,
+    "to": 4
+   },
+   {
+    "t": "confetti",
+    "at": "world",
+    "dx": 0,
+    "dy": 26,
+    "from": 6,
+    "to": 7
+   },
+   {
+    "t": "shock",
+    "at": "world",
+    "dx": 4,
+    "dy": 11,
+    "from": 11,
+    "to": 11
+   },
+   {
+    "t": "dust",
+    "at": "world",
+    "dx": 7,
+    "dy": 0,
+    "from": 12,
+    "to": 12
+   },
+   {
+    "t": "exclaim",
+    "from": 14,
+    "to": 14,
+    "dy": 6
+   },
+   {
+    "t": "dust",
+    "at": "world",
+    "dx": 15,
+    "dy": 0,
+    "from": 14,
+    "to": 14
+   },
+   {
+    "t": "steam",
+    "at": "head",
+    "dx": -4,
+    "dy": 1,
+    "from": 16,
+    "to": 16
+   },
+   {
+    "t": "tears",
+    "from": 18,
+    "to": 18
+   }
+  ]
+ }
+}
