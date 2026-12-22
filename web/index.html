@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clawd 片场</title>
+<meta name="claude:search" content="Clawd 动画生成器，像素动画工作室。输入一句话，Claude 编排动作、道具和特效，生成 Clawd（Claude Code 吉祥物）的像素动画或造型，可继续修改，导出 GIF、PNG、SVG 和精灵图。页面上方是彩色舞台和输入框，下方是逐帧条、作品架和官方像素规格。Clawd animation maker, pixel sprite generator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#161614);--ink:light-dark(#141413,#f5f3ec);--soft:light-dark(#5e5d59,#b5b2a7);--stage:light-dark(#bcd1ca,#2c443e);--stageink:light-dark(#141413,#f5f3ec);--line:light-dark(#d9d7ce,#3a3934);--field:light-dark(#fff,#1d2c28);--acc:#d97757;--accink:#141413}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,52px) max(4vw,16px)}
+.in{max-width:1180px;margin:auto}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;font-weight:900;margin:0 0 10px;letter-spacing:-.01em}
+h2{font-size:26px;line-height:1.2;font-weight:900;margin:0 0 18px}
+p{margin:0 0 12px;max-width:62ch}
+button,textarea,select{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 16px;border:2px solid var(--ink);background:transparent;border-radius:0;font-weight:700;cursor:pointer}
+button:hover:not(:disabled){background:var(--ink);color:var(--bg)}
+button:disabled{opacity:.4;cursor:default}
+button.go{background:var(--acc);border-color:var(--ink);color:var(--accink);box-shadow:0 4px 0 var(--ink)}
+button.go:hover:not(:disabled){background:#e58a6c;color:var(--accink)}
+button.go:active{transform:translateY(4px);box-shadow:none}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+canvas{image-rendering:pixelated;display:block}
+#top{background:var(--stage);color:var(--stageink)}
+#top .in{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+#view{width:100%;aspect-ratio:1;max-height:70vh;object-fit:contain;cursor:pointer}
+#view.solid{outline:2px solid var(--ink)}
+textarea{width:100%;min-height:104px;padding:12px 14px;border:2px solid var(--stageink);background:var(--field);resize:vertical;border-radius:0;font-size:18px;line-height:1.5}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.chips{margin:14px 0 0;gap:8px}
+.chips button{font-weight:500;font-size:14px;padding:6px 12px;border-width:1px}
+#msg{min-height:26px;margin:12px 0 0;font-size:15px}
+label.ck{display:flex;gap:8px;align-items:center;min-height:44px;font-size:15px;cursor:pointer}
+label.ck input{width:20px;height:20px;accent-color:var(--acc)}
+#bar{padding-block:18px 10px}
+#bar .row+.row{margin-top:12px}
+#name{font-weight:900;font-size:20px;margin-right:auto}
+.sw{width:44px;padding:0;border-width:2px;position:relative}
+.sw[aria-pressed=true]::after{content:"";position:absolute;inset:auto 6px -9px;height:4px;background:var(--acc)}
+.sw.t{background:conic-gradient(#d1cfc5 25%,#fff 0 50%,#d1cfc5 0 75%,#fff 0) 0 0/14px 14px}
+#strip{display:flex;gap:6px;overflow-x:auto;padding:14px 2px 12px}
+#strip button{flex:none;padding:0;border:2px solid var(--line);min-height:0;background:var(--stage);line-height:1}
+#strip button span{display:block;font-size:13px;padding:4px 0;background:var(--bg);color:var(--soft);font-weight:500;font-variant-numeric:tabular-nums}
+#strip button.on{border-color:var(--acc)}
+#strip canvas{width:76px;height:76px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.card{position:relative}
+.card>button:first-child{display:block;width:100%;padding:0;border:0;text-align:left;background:none;color:inherit}
+.card>button:first-child:hover{background:none;color:inherit}
+.card canvas{width:100%;aspect-ratio:1;background:var(--stage)}
+.card b{display:block;margin-top:8px;font-size:15px;line-height:1.35}
+.card small{display:block;color:var(--soft);font-size:13px;font-weight:400;line-height:1.45}
+.card .x{position:absolute;right:0;top:0;width:44px;padding:0;border:0;background:none;color:var(--stageink);font-size:20px}
+.tabs{margin-bottom:18px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+#spec{background:var(--acc);color:#141413}
+#spec .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,4vw,56px);align-items:center}
+#spec svg{width:100%;height:auto;display:block}
+#spec dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 18px}
+#spec dt{font-weight:900}#spec dd{margin:0}
+#spec a{color:inherit;font-weight:700}
+details{margin-top:12px}summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+#json{font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;min-height:220px;border-color:var(--line);background:var(--bg)}
+.note{font-size:14px;color:var(--soft)}
+@media(max-width:760px){#top .in,#spec .in{grid-template-columns:minmax(0,1fr)}#view{max-height:46vh}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<section id="top" class="band"><div class="in">
+  <canvas id="view" width="960" height="960" role="img" aria-label="Clawd 动画舞台，点击播放或暂停"></canvas>
+  <div>
+    <h1>Clawd 片场</h1>
+    <p id="lead">说一句话，Clawd 就演给你看。动作、造型、道具、小剧情都行。</p>
+    <textarea id="ask" maxlength="600" aria-label="描述你想要的 Clawd 动画" placeholder="例如：Clawd 骑着扫把送信，信掉了，赶紧俯冲去捡"></textarea>
+    <div class="row" style="margin-top:12px">
+      <button id="make" class="go">生成</button>
+      <button id="edit">在这个基础上改</button>
+      <button id="stop" hidden>停止</button>
+      <label class="ck"><input type="checkbox" id="deep">精细（排两遍，更慢）</label>
+    </div>
+    <p id="msg" role="status" aria-live="polite"></p>
+    <div class="row chips" id="chips"></div>
+  </div>
+</div></section>
+
+<section id="bar" class="band"><div class="in">
+  <div class="row">
+    <span id="name"></span>
+    <button id="undo" aria-label="上一版">上一版</button><button id="redo" aria-label="下一版">下一版</button>
+    <button id="look" hidden>让 Claude 看图精修</button>
+  </div>
+  <div class="row">
+    <button id="play">暂停</button>
+    <button id="prev" aria-label="上一帧">◀ 帧</button><button id="next" aria-label="下一帧">帧 ▶</button>
+    <select id="speed" aria-label="播放速度" style="min-height:44px;background:var(--bg);border:2px solid var(--ink);padding:0 8px"><option value="1">1×</option><option value=".5">0.5×</option><option value=".25">0.25×</option><option value="2">2×</option></select>
+    <span class="row" id="sws" role="group" aria-label="背景颜色" style="gap:6px"></span>
+  </div>
+  <div id="strip" aria-label="逐帧"></div>
+  <div class="row">
+    <button id="gif" class="go">下载 GIF</button>
+    <select id="size" aria-label="GIF 尺寸" style="min-height:44px;background:var(--bg);border:2px solid var(--ink);padding:0 8px"><option value="10">480 px</option><option value="5">240 px</option><option value="16">768 px</option><option value="20">960 px</option></select>
+    <button id="png">这一帧 PNG</button><button id="svg">这一帧 SVG</button><button id="sheet">精灵图</button>
+  </div>
+  <details><summary>剧本（可以手改）</summary>
+    <textarea id="json" spellcheck="false" aria-label="动画剧本 JSON"></textarea>
+    <div class="row" style="margin-top:10px"><button id="apply">应用修改</button><button id="copy">复制剧本</button></div>
+  </details>
+</div></section>
+
+<section class="band"><div class="in">
+  <div class="row tabs" role="tablist"><button role="tab" id="t1" aria-selected="true">示例</button><button role="tab" id="t2" aria-selected="false">我的作品</button></div>
+  <p id="empty" class="note" hidden>还没有作品。生成的动画会自动存到这里，只有你能看到。</p>
+  <div class="grid" id="list"></div>
+</div></section>
+
+<section id="spec" class="band"><div class="in">
+  <svg id="fig" viewBox="-3 -5 33 25" aria-label="Clawd 官方比例图"></svg>
+  <div>
+    <h2>骨架量自官方 GIF</h2>
+    <dl>
+      <dt>比例</dt><dd>含手臂 24×16 格，身体 16×12，眼睛 2×2，四条腿各 2 格宽。</dd>
+      <dt>颜色</dt><dd>主色 #D97757，侧面阴影 #BF694D，眼睛纯黑。</dd>
+      <dt>脸</dt><dd>只有两只眼睛，没有嘴。情绪靠眼形、姿势和节奏。</dd>
+      <dt>节奏</dt><dd>每秒 12 帧。先蹲一下，快速弹出，在关键姿势停住，停住时只眨眼。身体从不压扁或拉宽。</dd>
+      <dt>立体感</dt><dd>转身时露出 3 格宽的深色侧面，其余全是平涂。</dd>
+    </dl>
+    <p style="margin-top:18px">官方原件：<a href="https://claude.ai/images/clawd/core/Clawd-Waving.gif">挥手</a>、<a href="https://claude.ai/images/clawd/core/Clawd-Jumping.gif">跳跃</a>、<a href="https://claude.ai/images/clawd/core/Clawd-JumpingHappy.gif">开心跳</a>、<a href="https://claude.ai/images/clawd/core/Clawd-Lurking.gif">探头</a>、<a href="https://claude.ai/images/spotlights/claude-code-celebration/Clawd-Dancing.gif">跳舞</a>、<a href="https://claude.ai/images/clawd/persona/Clawd-RacingCar.gif">赛车</a>、<a href="https://claude.ai/images/clawd.svg">矢量图</a>。</p>
+    <p style="font-size:14px">非官方同人工具。Clawd 形象归 Anthropic 所有，公开或商用前请先确认授权。</p>
+  </div>
+</div></section>
+<script src="local.js"></script><script src="props.js"></script><script src="engine.js"></script><script src="presets.js"></script><script src="life.js"></script><script src="brain.js"></script><script src="theater.js"></script><script src="app.js"></script>
+</body></html>

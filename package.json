@@ -1,0 +1,9 @@
+{
+  "name": "clawd-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "一句话生成 Clawd 像素动画：网页、命令行、coding agent 三种用法",
+  "bin": { "clawd": "bin/clawd.js" },
+  "scripts": { "start": "node bin/clawd.js serve", "test": "node --test --test-force-exit test/clawd.test.js" },
+  "engines": { "node": ">=20.12" }
+}

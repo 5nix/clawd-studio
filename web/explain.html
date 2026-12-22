@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>一句话变动画的原理</title>
+<meta name="claude:search" content="图解 Clawd 片场的技术架构：一句话先由 Claude 写成剧本，再由固定的像素引擎演出来，并对比它和图像生成（扩散模型）的区别。页面上方有正在播放的动画和同步高亮的剧本，可以点按钮改剧本看画面变化。Explainer, how it works, architecture diagram.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#161614);--ink:light-dark(#141413,#f5f3ec);--soft:light-dark(#5e5d59,#b5b2a7);--stage:light-dark(#bcd1ca,#2c443e);--line:light-dark(#d9d7ce,#3a3934);--field:light-dark(#fff,#1d2c28);--acc:#d97757}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,60px) max(4vw,16px)}.in{max-width:1180px;margin:auto}.g{background:var(--stage)}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.08;font-weight:900;margin:0 0 12px}h2{font-size:clamp(24px,3vw,32px);line-height:1.2;font-weight:900;margin:0 0 10px}h3{font-size:18px;margin:0 0 6px}
+p{margin:0 0 14px;max-width:62ch}canvas{image-rendering:pixelated;display:block;width:100%;aspect-ratio:1}
+.hero{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(18px,4vw,52px);align-items:center;margin-top:20px}
+.script{background:var(--field);border:2px solid var(--ink);padding:12px;font-size:14px;line-height:1.5}
+.script div{padding:2px 8px;display:flex;gap:10px}.script div.on{background:var(--acc);color:#141413}.script b{flex:none;width:4.6em;font-weight:500}
+.say{border:2px solid var(--ink);background:var(--field);padding:10px 14px;font-weight:700;font-size:18px;margin-bottom:12px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}button{font:inherit;color:inherit;font-weight:700;min-height:44px;padding:8px 14px;border:2px solid var(--ink);background:none;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.scroll,pre{overflow-x:auto}figure{margin:22px 0 0}figcaption{color:var(--soft);font-size:15px;margin-top:10px}svg{display:block;width:100%;min-width:820px;height:auto}
+.lane{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:10px 0 28px}.lane canvas{background:var(--stage)}.lane small{display:block;font-size:14px;line-height:1.45;margin-top:6px}
+table{width:100%;border-collapse:collapse;margin-top:8px}td,th{text-align:left;vertical-align:top;padding:10px 12px 10px 0;border-bottom:1px solid var(--line)}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:26px 36px;margin-top:20px}.three p{margin:0}
+.ts{background:var(--field)}
+@media(max-width:640px){.hero{grid-template-columns:minmax(0,1fr)}.lane{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:14px}}
+</style></head><body>
+<section class="band g"><div class="in"><h1>Claude 写剧本，引擎来演</h1>
+<p>大模型没有画这段动画。它只写了这份几百字的剧本，画面是一套固定的程序照着剧本一格一格摆出来的。</p>
+<div class="hero"><canvas id="v" width="480" height="480" role="img" aria-label="Clawd 送花的像素动画"></canvas>
+<div><div class="say">“抱着花束表白，冒爱心”</div><div class="script" id="s"></div>
+<div class="row" id="b"></div><p style="margin:12px 0 0;font-size:15px">点按钮只改剧本里的一个词，画面马上跟着变，这一步不需要 Claude。</p></div></div></div></section>
+
+<section class="band"><div class="in"><h2>按下“生成”之后</h2>
+<figure><div class="scroll"><svg viewBox="0 0 1100 330" role="img" aria-label="一句话加上说明书发给 Claude，Claude 返回剧本，引擎渲染成画面，体检不合格时退回 Claude 重写" font-size="15" fill="currentColor">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g fill="none" stroke="currentColor" stroke-width="2"><rect x="10" y="90" width="150" height="100"/><rect x="230" y="90" width="180" height="100"/><rect x="690" y="90" width="180" height="100"/><rect x="940" y="90" width="150" height="100"/>
+<g marker-end="url(#a)"><path d="M160 140H228"/><path d="M410 140H478"/><path d="M630 140H688"/><path d="M870 140H938"/><path d="M780 190V270H557V194" stroke-dasharray="6 5"/></g></g>
+<rect x="480" y="80" width="150" height="112" fill="#d97757"/>
+<g text-anchor="middle"><g font-weight="700" font-size="18"><text x="85" y="134">你的一句话</text><text x="320" y="124">说明书</text><text x="555" y="130" fill="#141413">Claude</text><text x="780" y="124">像素引擎</text><text x="1015" y="134">动画</text></g>
+<text x="85" y="162">“抱着花束表白”</text><text x="320" y="150">官方尺寸、节奏、</text><text x="320" y="171">道具清单、3 个范例</text><text x="555" y="158" fill="#141413">唯一用到大模型</text><text x="555" y="178" fill="#141413">的地方</text><text x="780" y="150">摆姿势、贴手、补帧</text><text x="780" y="171">限制幅度</text><text x="1015" y="162">GIF / PNG / SVG</text>
+<text x="659" y="126">剧本</text><text x="668" y="294">体检没过：写明哪里僵，请它重写（勾选“精细”时）</text>
+<text x="320" y="60">网页自动拼好，约 1.9 万字符</text><text x="780" y="60">普通代码，同一剧本永远同一画面</text></g></svg></div>
+<figcaption>橙色是大模型，其余都是普通网页代码。你点的例子不经过 Claude，所以立刻就能播。</figcaption></figure></div></section>
+
+<section class="band g"><div class="in"><h2>和图像生成有什么区别</h2><p>图像生成模型直接决定每个像素；这里的模型只决定“演什么”，像素由代码决定。</p>
+<h3>常见的图像生成：从噪点里慢慢显出画面</h3><div class="lane" id="n"></div>
+<h3>Clawd 片场：从剧本里搭出画面</h3><div class="lane" id="c"></div>
+<p style="font-size:15px">上面一排是原理示意，用同一张画加噪点做的，不是真的图像模型输出。</p>
+<table><thead><tr><th></th><th>图像生成</th><th>Clawd 片场</th></tr></thead><tbody>
+<tr><th>模型交出来的</th><td>一张图的像素</td><td>一份能读懂的文字剧本</td></tr>
+<tr><th>角色会不会走样</th><td>每张、每帧都可能有出入</td><td>不会，身体尺寸写死在引擎里</td></tr>
+<tr><th>想改一处</th><td>通常要重画，别处也可能变</td><td>改一个词，其他不动</td></tr>
+<tr><th>做动画</th><td>要专门的视频模型保持连贯</td><td>天生连贯，每秒 12 格</td></tr>
+<tr><th>短板</th><td>像素难对齐网格</td><td>只会演 Clawd，换画风或角色要重写引擎</td></tr></tbody></table></div></section>
+
+<section class="band"><div class="in"><h2>这套东西是怎么做出来的</h2><div class="three">
+<div><h3>量官方动画</h3><p>把官方 GIF 逐格拆开，量出身体多宽、蹲多低、每格停多久。</p></div>
+<div><h3>写成引擎</h3><p>把量到的规律写成代码。复刻挥手和原件有 98.4% 的像素一致。</p></div>
+<div><h3>备好道具和特效</h3><p>约 70 件像素道具，每件标好手该握哪里。缺的由 Claude 用字符现画。</p></div>
+<div><h3>写说明书</h3><p>把“怎么演才灵动”写成文字，每次随你的话一起发给 Claude。</p></div>
+<div><h3>加体检</h3><p>量成品里腿、眼睛、道具动了几种样子，太僵就指出来。</p></div>
+<div><h3>按你的反馈改</h3><p>你说“手没碰到”“过头了”，每一条都变成了引擎或说明书里的规则。</p></div></div>
+<h2 style="margin-top:44px">放进仓库以后，谁来当那个大模型</h2><p>代码可以原样放进去。唯一要换的是橙色那一格，因为现在它靠 claude.ai 页面提供。</p>
+<div class="three"><div><h3>让 Claude Code 来写</h3><p>在仓库里对 Claude Code 说一句话，它读说明书、写剧本、运行引擎、存出 GIF。不用另配密钥，最适合自己用；还需要补一个小命令和一份使用说明。</p></div>
+<div><h3>接 Claude API</h3><p>做成独立网站或机器人。需要 API 密钥和一个小后端，按用量付费，密钥不能写进网页。</p></div>
+<div><h3>不接模型</h3><p>直接打开网页也能播示例、手改剧本、导出。输入一句话时只能靠关键词拼一版。</p></div></div></div></section>
+<script src="props.js"></script><script src="engine.js"></script><script src="presets.js"></script>
+<script>{
+const C=Clawd,$=i=>document.getElementById(i),still=matchMedia('(prefers-reduced-motion: reduce)').matches,base=CLAWD_PRESETS.find(p=>p.script.title==='送你花').script,copy=o=>JSON.parse(JSON.stringify(o));
+const hex=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));
+function paint(cv,r,i,mode=0){const b=Object.assign(document.createElement('canvas'),{width:48,height:48}),x=b.getContext('2d'),im=x.createImageData(48,48);let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;
+ r.frames[i].forEach((k,n)=>{let c=k?[...hex(r.pal[k]),255]:mode?[188,209,202,255]:[0,0,0,0];if(mode)c=c.map((v,j)=>j>2?255:v*(1-mode)+rnd()*255*mode);im.data.set(c,n*4)});x.putImageData(im,0,0);
+ const y=cv.getContext('2d');y.imageSmoothingEnabled=false;y.clearRect(0,0,cv.width,cv.height);y.drawImage(b,0,0,cv.width,cv.height)}
+const ZH={windup:'背后摸索',half:'半睁眼',happy:'开心',big:'睁大眼',closed:'闭眼',normal:'正常眼神',winkR:'眨右眼',angry:'生气',walk1:'迈步',walk3:'换脚',dig:'蹬地',stand:'站直'};
+const line=b=>[b.do?ZH[b.do]+' ×'+b.times:'',ZH[b.eyes],ZH[b.legs],b.crouch?'蹲 '+b.crouch+' 格':'',b.tilt?'歪头':'',b.lookX>0?'看右边':b.lookX<0?'看左边':''].filter(Boolean).join('，')||'保持';
+let R,sc,f=0,hot=-1;
+const MODS=[['原剧本',()=>{}],['花束 → 蛋糕',s=>s.props[0].s='cake'],['爱心 → 下雪',s=>s.fx[0].t='snow'],['开心 → 生气',s=>s.beats[7].eyes='angry']];
+function set(k){sc=copy(base);MODS[k][1](sc);R=C.render(sc);f=0;hot=-1;$('s').innerHTML=sc.beats.map(b=>`<div><b>${b.ms?b.ms+' 毫秒':'动作'}</b><span>${line(b)}</span></div>`).join('')+`<div><b>道具</b><span>${{bouquet:'花束',cake:'蛋糕'}[sc.props[0].s]}，第 3 拍出现</span></div><div><b>特效</b><span>${{hearts:'爱心',snow:'下雪'}[sc.fx[0].t]}，第 8 拍出现</span></div>`;[...$('b').children].forEach((e,i)=>e.setAttribute('aria-pressed',i===k));show()}
+function show(){const i=still?R.starts[7]+8:f%R.frames.length;paint($('v'),R,i);const h=R.beatOf[i];if(h!==hot){$('s').children[hot]?.classList.remove('on');$('s').children[h]?.classList.add('on');hot=h}}
+MODS.forEach(([n],k)=>{const e=document.createElement('button');e.textContent=n;e.onclick=()=>set(k);$('b').append(e)});set(0);
+if(!still)setInterval(()=>{f++;show()},1000/C.FPS);
+const lane=(id,L)=>L.forEach(([t,d])=>{const e=document.createElement('div'),c=Object.assign(document.createElement('canvas'),{width:240,height:240}),s=document.createElement('small');s.textContent=t;e.append(c,s);$(id).append(e);d(c)});
+const O=C.render(base),K=O.starts[7]+10,only=o=>C.render({beats:[{ms:900,...o}]}),P=copy(base);P.fx=[];const Q=C.render(P);
+lane('n',[['一团随机噪点',c=>paint(c,O,K,1)],['隐约有个轮廓',c=>paint(c,O,K,.75)],['越来越清楚',c=>paint(c,O,K,.35)],['最终的像素，全由模型给出',c=>paint(c,O,K,.04)]]);
+lane('c',[['固定的身体，永远同一尺寸',c=>paint(c,only({}),0)],['按剧本摆姿势、换眼神',c=>paint(c,only({eyes:'happy',bob:1,tilt:1}),6)],['道具贴到手上',c=>paint(c,Q,K)],['加上特效，这一格完成',c=>paint(c,O,K)]]);
+}</script></body></html>

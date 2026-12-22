@@ -1,0 +1,630 @@
+{
+ "prompt": "作为一个 DJ 打碟，然后挥舞一只手臂，引领整场的节奏，酷酷戴墨镜戴耳机",
+ "at": 1797952369970,
+ "script": {
+  "acting": "先低头左右搓碟找感觉，台下稀稀拉拉晃着；音乐一收，他蹲下蓄力，墨镜啪地落到脸上，手臂往上一扬，全场的手跟着举起来，一下一下随他的手臂起落；最后酷酷地指向台下定格。",
+  "title": "墨镜 DJ",
+  "bg": "k",
+  "rim": {
+   "side": "R",
+   "color": "q"
+  },
+  "sprites": {
+   "deck": {
+    "frames": [
+     [
+      "...ddKKKKKdd.........ddKKKKKdd..",
+      "..dKKlKKKKKKd..r.y.bdKKlKKKKKKd.",
+      "llllllllllllllllllllllllllllllll",
+      "dddddddddddddddddddddddddddddddK",
+      "dKKKKKrKrKKKKKKKrKrKKKKKKKrKrKKd",
+      "dKKKKKyKyKyKKKKKyKyKyKKKKKyKyKKd",
+      "dKeKeKeKeKeKeKeKeKeKeKeKeKeKeKKd",
+      "dddddddddddddddddddddddddddddddd"
+     ],
+     [
+      "...ddKKKKKdd.........ddKKKKKdd..",
+      "..dKKKKrKKlKd..r.y.bdKKKKrKKlKd.",
+      "llllllllllllllllllllllllllllllll",
+      "dddddddddddddddddddddddddddddddK",
+      "dKKKKKrKrKKKKKKKrKrKKKKKKKrKrKKd",
+      "dKKKKKyKyKyKKKKKyKyKyKKKKKyKyKKd",
+      "dKeKeKeKeKeKeKeKeKeKeKeKeKeKeKKd",
+      "dddddddddddddddddddddddddddddddd"
+     ],
+     [
+      "...ddKKKKKdd.........ddKKKKKdd..",
+      "..dKKKKKKKlKd..r.y.bdKKKKKKKlKd.",
+      "llllllllllllllllllllllllllllllll",
+      "dddddddddddddddddddddddddddddddK",
+      "dKKKKKrKKKKKKKKKrKKKKKKKKKrKKKKd",
+      "dKKKyKyKyKyKKKyKyKyKyKKKyKyKyKKd",
+      "dKeKeKeKeKeKeKeKeKeKeKeKeKeKeKKd",
+      "dddddddddddddddddddddddddddddddd"
+     ],
+     [
+      "...ddKKKKKdd.........ddKKKKKdd..",
+      "..dKKlKKKKKKd..r.y.bdKKlKKKKKKd.",
+      "llllllllllllllllllllllllllllllll",
+      "dddddddddddddddddddddddddddddddK",
+      "dKKKKKrKrKKKKKKKrKrKKKKKKKrKrKKd",
+      "dKKKyKyKyKKKKKyKyKyKKKKKyKyKyKKd",
+      "dKeKeKeKeKeKeKeKeKeKeKeKeKeKeKKd",
+      "dddddddddddddddddddddddddddddddd"
+     ]
+    ],
+    "grip": [
+     [
+      8,
+      1
+     ],
+     [
+      24,
+      1
+     ]
+    ]
+   },
+   "crowd": [
+    [
+     "................................................",
+     "................................................",
+     "................................................",
+     "................................................",
+     "................................................",
+     ".BBBBB.........BBBBB.........BBBBB.........BBBBB",
+     ".BBBBB..mmmmm..BBBBB..mmmmm..BBBBB..mmmmm..BBBBB",
+     "BBBBBBB.mmmmm.BBBBBBB.mmmmm.BBBBBBB.mmmmm.BBBBBB",
+     ".BBBBB.mmmmmmm.BBBBB.mmmmmmm.BBBBB.mmmmmmm.BBBBB"
+    ],
+    [
+     "................................................",
+     "................................................",
+     "................................................",
+     "................................................",
+     "................................................",
+     "........mmmmm.........mmmmm.........mmmmm.......",
+     ".BBBBB..mmmmm..BBBBB..mmmmm..BBBBB..mmmmm..BBBBB",
+     ".BBBBB.mmmmmmm.BBBBB.mmmmmmm.BBBBB.mmmmmmm.BBBBB",
+     "BBBBBBB.mmmmm.BBBBBBB.mmmmm.BBBBBBB.mmmmm.BBBBBB"
+    ],
+    [
+     "................................................",
+     "B.............B.....B.......B.....B.......B.....",
+     "B......m.....mB.....Bm......B.....Bm.....mB.....",
+     "B......m.....mB.....Bm......B.....Bm.....mB.....",
+     "B......m.....mB.....Bm......B.....Bm.....mB.....",
+     "BBBBBB.m.....mBBBBBBBm......BBBBBBBm.....mBBBBBB",
+     ".BBBBB.mmmmmmm.BBBBB.mmmmmm..BBBBB.mmmmmmm.BBBBB",
+     ".BBBBB..mmmmm..BBBBB..mmmmm..BBBBB..mmmmm..BBBBB",
+     ".BBBBB..mmmmm..BBBBB..mmmmm..BBBBB..mmmmm..BBBBB"
+    ],
+    [
+     "................................................",
+     ".......m.....m.......m.............m.....m......",
+     "B......m.....mB.....Bm......B.....Bm.....mB.....",
+     "B......m.....mB.....Bm......B.....Bm.....mB.....",
+     "B......m.....mB.....Bm......B.....Bm.....mB.....",
+     "B......mmmmmmmB.....Bmmmmmm.B.....BmmmmmmmB.....",
+     "BBBBBB..mmmmm.BBBBBBB.mmmmm.BBBBBBB.mmmmm.BBBBBB",
+     ".BBBBB..mmmmm..BBBBB..mmmmm..BBBBB..mmmmm..BBBBB",
+     ".BBBBB..mmmmm..BBBBB..mmmmm..BBBBB..mmmmm..BBBBB"
+    ]
+   ],
+   "beams": [
+    [
+     ".....lll...............lll..............lll.....",
+     ".....MMM...............MM..............MMM......",
+     "......MMM.............MMM..............MMM......",
+     "......MMM.............MMM.............MMM.......",
+     ".......MMM...........MMMM.............MMM.......",
+     ".......MMMM..........MMM.............MMMM.......",
+     ".......MMMM..........MMM............MMMM........",
+     "........MMMM........MMMM............MMMM........",
+     "........MMMM........MMMM...........MMMM.........",
+     ".........MMMM......MMMMM...........MMMM.........",
+     ".........MMMMM.....MMMM...........MMMMM.........",
+     "..........MMMM.....MMMM...........MMMM..........",
+     "..........MMMMM...MMMMM..........MMMMM..........",
+     "..........MMMMM...MMMMM.........MMMMM...........",
+     "...........MMMMM.MMMMMM.........MMMMM...........",
+     "...........MMMMMMMMMMM.........MMMMMM...........",
+     "............MMMMMMMMMM.........MMMMM............",
+     "............MMMMMMMMMM........MMMMMM............",
+     "............MMMMMMMMMM.......MMMMMMM............",
+     ".............MMMMMMMMM.......MMMMMM.............",
+     ".............MMMMMMMM.......MMMMMMM.............",
+     "..............MMMMMMM.......MMMMMM..............",
+     "..............MMMMMMM......MMMMMMM..............",
+     "..............MMMMMMMM....MMMMMMMM..............",
+     ".............MMMMMMMMM....MMMMMMM...............",
+     ".............MMMMMMMMMM..MMMMMMMM...............",
+     "............MMMMMMMMMMM..MMMMMMM................",
+     "............MMMMMMMMMMMMMMMMMMMM................",
+     "............MMMMMMMMMMMMMMMMMMMM................",
+     "...........MMMMMMMMMMMMMMMMMMMM.................",
+     "...........MMMMMMMMMMMMMMMMMMMM.................",
+     "..........MMMMMMMMMMMMMMMMMMMM..................",
+     "..........MMMMMMMMMMMMMMMMMMMM..................",
+     "..........MMMMMMMMMMMMMMMMMMMM..................",
+     ".........MMMMMMMMM.MMMMMMMMMM...................",
+     ".........MMMMMMMMM.MMMMMMMMMM...................",
+     "........MMMMMMMMMM.MMMMMMMMMMM..................",
+     "........MMMMMMMMMMMMMMMMMMMMMM..................",
+     "........MMMMMMMMMMMMMMMMMMMMMMM.................",
+     ".......MMMMMMMMMMMMMMMMMMMMMMMM................."
+    ],
+    [
+     ".....lll...............lll..............lll.....",
+     ".....MMM...............MMM..............MM......",
+     ".....MMM...............MMM..............MM......",
+     ".....MMM...............MMMM............MMM......",
+     ".....MMM................MMM............MMM......",
+     ".....MMMM...............MMM............MMM......",
+     ".....MMMM...............MMMM...........MMM......",
+     ".....MMMM...............MMMM...........MMM......",
+     ".....MMMM...............MMMM..........MMMM......",
+     ".....MMMM...............MMMMM.........MMMM......",
+     ".....MMMMM...............MMMM.........MMMM......",
+     ".....MMMMM...............MMMM.........MMMM......",
+     ".....MMMMM...............MMMMM........MMMM......",
+     ".....MMMMM...............MMMMM.......MMMMM......",
+     ".....MMMMM...............MMMMM.......MMMMM......",
+     ".....MMMMMM..............MMMMMM......MMMMM......",
+     ".....MMMMMM...............MMMMM......MMMMM......",
+     ".....MMMMMM...............MMMMMM.....MMMMM......",
+     ".....MMMMMM...............MMMMMM....MMMMMM......",
+     ".....MMMMMM...............MMMMMM....MMMMMM......",
+     ".....MMMMMMM..............MMMMMMM...MMMMMM......",
+     ".....MMMMMMM..............MMMMMMM...MMMMMM......",
+     ".....MMMMMMM..............MMMMMMM...MMMMMM......",
+     ".....MMMMMMM...............MMMMMMM.MMMMMMM......",
+     ".....MMMMMMM...............MMMMMMM.MMMMMMM......",
+     ".....MMMMMMMM..............MMMMMMM.MMMMMMM......",
+     ".....MMMMMMMM..............MMMMMMMMMMMMMMM......",
+     ".....MMMMMMMM..............MMMMMMMMMMMMMMM......",
+     ".....MMMMMMMM..............MMMMMMMMMMMMMMM......",
+     ".....MMMMMMMM...............MMMMMMMMMMMMMM......",
+     ".....MMMMMMMMM..............MMMMMMMMMMMMMM......",
+     ".....MMMMMMMMM..............MMMMMMMMMMMMMM......",
+     ".....MMMMMMMMM..............MMMMMMMMMMMMMM......",
+     ".....MMMMMMMMM..............MMMMMMMMMMMMMM......",
+     ".....MMMMMMMMM..............MMMMMMMMMMMMMM......",
+     ".....MMMMMMMMMM.............MMMMMMMMMMMMMM......",
+     ".....MMMMMMMMMM..............MMMMMMMMMMMMM......",
+     ".....MMMMMMMMMM..............MMMMMMMMMMMMM......",
+     ".....MMMMMMMMMM..............MMMMMMMMMMMMM......",
+     ".....MMMMMMMMMM..............MMMMMMMMMMMMM......"
+    ]
+   ]
+  },
+  "beats": [
+   {
+    "ms": 500,
+    "y": 5,
+    "tilt": -1,
+    "lookX": -1,
+    "eyes": "half"
+   },
+   {
+    "ms": 500,
+    "tilt": 1,
+    "lookX": 1
+   },
+   {
+    "ms": 330,
+    "tilt": -1,
+    "lookX": -1,
+    "crouch": 1
+   },
+   {
+    "ms": 330,
+    "tilt": 0,
+    "lookX": 0,
+    "crouch": 3,
+    "eyes": "closed",
+    "arms": "low"
+   },
+   {
+    "ms": 250,
+    "crouch": 3
+   },
+   {
+    "ms": 580,
+    "crouch": 0,
+    "bob": 1,
+    "stretch": 1,
+    "armR": "raise",
+    "armL": "low",
+    "eyes": "normal",
+    "say": "DROP!"
+   },
+   {
+    "ms": 80,
+    "say": "",
+    "stretch": 0,
+    "crouch": 1,
+    "bob": 0,
+    "armR": "mid"
+   },
+   {
+    "ms": 170,
+    "armR": "raise",
+    "armL": "side",
+    "crouch": 0,
+    "bob": 1,
+    "tilt": 1,
+    "legs": "walk1"
+   },
+   {
+    "ms": 170,
+    "armR": "mid",
+    "crouch": 1,
+    "bob": 0,
+    "tilt": 0,
+    "legs": "stand"
+   },
+   {
+    "ms": 170,
+    "armR": "raise",
+    "armL": "side",
+    "crouch": 0,
+    "bob": 1,
+    "tilt": 1,
+    "legs": "walk3"
+   },
+   {
+    "ms": 170,
+    "armR": "mid",
+    "crouch": 1,
+    "bob": 0,
+    "tilt": 0,
+    "legs": "stand"
+   },
+   {
+    "ms": 170,
+    "armR": "raise",
+    "armL": "side",
+    "crouch": 0,
+    "bob": 1,
+    "tilt": 1,
+    "legs": "walk1"
+   },
+   {
+    "ms": 170,
+    "armR": "mid",
+    "crouch": 1,
+    "bob": 0,
+    "tilt": 0,
+    "legs": "stand"
+   },
+   {
+    "ms": 170,
+    "armR": "raise",
+    "armL": "side",
+    "crouch": 0,
+    "bob": 1,
+    "tilt": 1,
+    "legs": "walk3"
+   },
+   {
+    "ms": 170,
+    "armR": "mid",
+    "crouch": 1,
+    "bob": 0,
+    "tilt": 0,
+    "legs": "stand"
+   },
+   {
+    "ms": 900,
+    "armR": "reach",
+    "armL": "hip",
+    "crouch": 0,
+    "tilt": 1,
+    "lean": 1
+   },
+   {
+    "ms": 250,
+    "arms": "low",
+    "crouch": 1,
+    "tilt": 0,
+    "lean": 0,
+    "eyes": "closed"
+   }
+  ],
+  "props": [
+   {
+    "s": "beams",
+    "at": "world",
+    "z": "back",
+    "dy": 4,
+    "from": 5,
+    "to": 15,
+    "every": 4,
+    "enter": "cut",
+    "exit": "cut"
+   },
+   {
+    "s": "headphones"
+   },
+   {
+    "s": "sunglasses",
+    "from": 4,
+    "to": 15,
+    "enter": "drop",
+    "exit": "pop"
+   },
+   {
+    "s": "deck",
+    "at": "world",
+    "dy": 3,
+    "from": 0,
+    "to": 2,
+    "every": 2,
+    "hands": "both",
+    "tap": 2,
+    "exit": "cut"
+   },
+   {
+    "s": "deck",
+    "at": "world",
+    "dy": 3,
+    "from": 3,
+    "to": 16,
+    "every": 1,
+    "hands": "none",
+    "enter": "cut"
+   },
+   {
+    "s": "crowd",
+    "at": "world",
+    "dy": -4,
+    "seq": [
+     0,
+     1
+    ],
+    "every": 5,
+    "from": 0,
+    "to": 4,
+    "exit": "cut"
+   },
+   {
+    "s": "crowd",
+    "at": "world",
+    "dy": -4,
+    "seq": [
+     2,
+     3
+    ],
+    "every": 2,
+    "from": 5,
+    "to": 15,
+    "enter": "cut",
+    "exit": "cut"
+   },
+   {
+    "s": "crowd",
+    "at": "world",
+    "dy": -4,
+    "seq": [
+     0
+    ],
+    "from": 16,
+    "to": 16,
+    "enter": "cut"
+   }
+  ],
+  "fx": [
+   {
+    "t": "notes",
+    "color": "b",
+    "from": 0,
+    "to": 2
+   },
+   {
+    "t": "burst",
+    "from": 5,
+    "to": 5
+   },
+   {
+    "t": "confetti",
+    "from": 6,
+    "to": 15
+   }
+  ]
+ },
+ "prev": {
+  "title": "墨镜DJ打碟",
+  "bg": "k",
+  "ground": "K",
+  "rim": {
+   "side": "R",
+   "color": "q"
+  },
+  "sprites": {
+   "djdeck": {
+    "frames": [
+     [
+      "..ggggg..........ggggg..",
+      ".gKKlKKg..yyrr..gKKlKKg.",
+      "gggggggggggggggggggggggl",
+      "dddddddddddddddddddddddg",
+      "dddbbdddddddddddddddeedg",
+      "dddddddddddddddddddddddg",
+      "KKKKKKKKKKKKKKKKKKKKKKKK",
+      ".KK..................KK."
+     ],
+     [
+      "..ggggg..........ggggg..",
+      ".gKlKKKg..rryy..gKKKlKg.",
+      "gggggggggggggggggggggggl",
+      "dddddddddddddddddddddddg",
+      "dddddbbdddddddddddeedddg",
+      "dddddddddddddddddddddddg",
+      "KKKKKKKKKKKKKKKKKKKKKKKK",
+      ".KK..................KK."
+     ]
+    ]
+   }
+  },
+  "beats": [
+   {
+    "ms": 500,
+    "x": 0,
+    "arms": "fwd",
+    "eyes": "normal"
+   },
+   {
+    "do": "type",
+    "times": 4,
+    "lookX": -1
+   },
+   {
+    "ms": 160,
+    "eyes": "closed",
+    "lookX": 0,
+    "tilt": 1
+   },
+   {
+    "do": "nod",
+    "times": 2,
+    "tilt": 0,
+    "eyes": "normal"
+   },
+   {
+    "ms": 250,
+    "crouch": 2,
+    "armR": "low",
+    "eyes": "closed"
+   },
+   {
+    "ms": 80,
+    "crouch": 0,
+    "armR": "up2",
+    "stretch": 1,
+    "eyes": "normal"
+   },
+   {
+    "ms": 900,
+    "say": "DROP!"
+   },
+   {
+    "ms": 160,
+    "armR": "wave1",
+    "stretch": 0,
+    "say": ""
+   },
+   {
+    "ms": 160,
+    "armR": "wave2",
+    "bob": 1
+   },
+   {
+    "ms": 160,
+    "armR": "wave1",
+    "bob": 0
+   },
+   {
+    "ms": 240,
+    "armR": "wave2",
+    "bob": 1,
+    "tilt": -1
+   },
+   {
+    "do": "headbang",
+    "times": 3,
+    "armR": "swing",
+    "bob": 0,
+    "tilt": 0
+   },
+   {
+    "ms": 330,
+    "armR": "fwd",
+    "eyes": "normal"
+   },
+   {
+    "ms": 80,
+    "eyes": "closed"
+   },
+   {
+    "ms": 420,
+    "eyes": "normal"
+   }
+  ],
+  "props": [
+   {
+    "s": "headphones"
+   },
+   {
+    "s": "sunglasses"
+   },
+   {
+    "s": "djdeck",
+    "at": "world",
+    "dx": 0,
+    "dy": 0,
+    "z": "front",
+    "from": 0,
+    "to": 3,
+    "every": 3,
+    "tap": 2,
+    "enter": "cut",
+    "exit": "cut"
+   },
+   {
+    "s": "djdeck",
+    "at": "world",
+    "dx": 0,
+    "dy": 0,
+    "z": "front",
+    "from": 4,
+    "to": 11,
+    "every": 2,
+    "hands": "none",
+    "enter": "cut",
+    "exit": "cut"
+   },
+   {
+    "s": "djdeck",
+    "at": "world",
+    "dx": 0,
+    "dy": 0,
+    "z": "front",
+    "from": 12,
+    "to": 14,
+    "every": 3,
+    "tap": 2,
+    "enter": "cut",
+    "exit": "cut"
+   }
+  ],
+  "fx": [
+   {
+    "t": "notes",
+    "at": "world",
+    "dx": -15,
+    "dy": 20,
+    "from": 0,
+    "to": 3
+   },
+   {
+    "t": "burst",
+    "at": "handR",
+    "from": 5,
+    "to": 5
+   },
+   {
+    "t": "confetti",
+    "from": 6,
+    "to": 11
+   },
+   {
+    "t": "notes",
+    "at": "world",
+    "dx": 15,
+    "dy": 20,
+    "from": 12,
+    "to": 14
+   }
+  ]
+ }
+}

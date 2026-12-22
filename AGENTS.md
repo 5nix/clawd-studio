@@ -1,0 +1,12 @@
+# Clawd 片场
+
+一句话生成 Clawd 像素动画。大模型只写 JSON 剧本，`web/engine.js` 把剧本画成像素。
+
+**用户要动画时**，按 `.claude/skills/clawd/SKILL.md` 的五步做：你自己写剧本，不用 API 密钥，也不要运行 `make`、`edit`、`look`（它们会另外调用付费接口）。
+
+## 改代码时
+- 零依赖，Node 20.12 以上，没有构建步骤。`npm test` 要全过。
+- `web/` 里的文件同时在浏览器和 Node 里跑，也能原样放回 claude.ai 页面，所以保持普通脚本，不用 import。
+- 结构：`web/brain.js` 说明书和关键词拼装；`web/engine.js` 引擎；`web/props.js` 道具；`web/life.js` 体检；`web/theater.js` 等待时的小剧场；`web/local.js` 本地替身；`lib/llm.js` 两种模型协议；`lib/server.js` 本地服务。
+- 引擎的幅度限制量自官方动画（身体 16 格宽、蹲 0 到 5、歪 1 格、每秒 12 张画），不要放宽。
+- 密钥只放 `.env`，不进 git，不发给浏览器。

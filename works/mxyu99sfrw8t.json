@@ -1,0 +1,799 @@
+{
+ "prompt": "变成忍者，扔出三枚飞镖",
+ "at": 1797952098255,
+ "script": {
+  "acting": "一团烟里现身，先结印装酷；第一镖稳稳命中，第二镖跳起来扔也中了，得意到第三镖看都不看就甩，结果弹回来插在自己头顶。僵住两秒，丢颗烟雾弹溜了。",
+  "title": "忍者三连镖",
+  "sprites": {
+   "shu": [
+    [
+     "...w...",
+     "...l...",
+     "..lgK..",
+     "wlgKgKK",
+     "..lgK..",
+     "...K...",
+     "...K..."
+    ],
+    [
+     "w.....K",
+     ".l...K.",
+     "..lgK..",
+     "..gKg..",
+     "..lgK..",
+     ".l...K.",
+     "w.....K"
+    ]
+   ],
+   "target": [
+    [
+     "...rrrrr...",
+     ".rrwwwwwrr.",
+     ".rwwwwwwwr.",
+     "rwwwrrrwwwr",
+     "rwwrrrrrwwr",
+     "rwwrrYrrwwu",
+     "rwwrrrrrwwu",
+     "rwwwrrrwwwu",
+     ".rwwwwwwwu.",
+     ".rrwwwwwuu.",
+     "...ruuuu...",
+     "....nn.....",
+     "....nN.....",
+     "....nN.....",
+     "...nnNN...."
+    ]
+   ]
+  },
+  "beats": [
+   {
+    "ms": 330,
+    "x": -11,
+    "hide": true
+   },
+   {
+    "ms": 420,
+    "hide": false,
+    "view": "right",
+    "crouch": 2,
+    "legs": "dig",
+    "arms": "low",
+    "eyes": "half"
+   },
+   {
+    "ms": 330,
+    "crouch": 0,
+    "legs": "stand",
+    "armL": "fwd",
+    "armR": "chin",
+    "eyes": "closed"
+   },
+   {
+    "ms": 170,
+    "armL": "side",
+    "armR": "raise",
+    "crouch": 1,
+    "lean": -1,
+    "eyes": "squint"
+   },
+   {
+    "ms": 330,
+    "armR": "reach",
+    "crouch": 0,
+    "lean": 1,
+    "legs": "walk1",
+    "eyes": "normal"
+   },
+   {
+    "ms": 250,
+    "armR": "low",
+    "lean": 0,
+    "crouch": 3,
+    "legs": "dig",
+    "eyes": "closed"
+   },
+   {
+    "ms": 170,
+    "y": 8,
+    "crouch": 0,
+    "legs": "kickL",
+    "armR": "raise",
+    "armL": "mid",
+    "eyes": "squint"
+   },
+   {
+    "ms": 330,
+    "y": 10,
+    "armR": "reach",
+    "legs": "splay",
+    "eyes": "normal"
+   },
+   {
+    "ms": 250,
+    "y": 0,
+    "armR": "side",
+    "armL": "side",
+    "crouch": 2,
+    "legs": "splay"
+   },
+   {
+    "ms": 500,
+    "crouch": 0,
+    "legs": "stand",
+    "view": "front",
+    "arms": "hip",
+    "eyes": "half",
+    "tilt": 1
+   },
+   {
+    "ms": 330,
+    "armR": "reach",
+    "eyes": "closed",
+    "tilt": 0
+   },
+   {
+    "ms": 420,
+    "armR": "hip",
+    "eyes": "winkL",
+    "tilt": -1
+   },
+   {
+    "ms": 80,
+    "tilt": 0,
+    "crouch": 2,
+    "eyes": "closed",
+    "arms": "side"
+   },
+   {
+    "ms": 660,
+    "crouch": 0,
+    "eyes": "tall"
+   },
+   {
+    "ms": 660,
+    "eyes": "big",
+    "lookY": -1,
+    "arms": "low"
+   },
+   {
+    "ms": 170,
+    "lookY": 0,
+    "crouch": 3,
+    "armR": "raise",
+    "eyes": "closed"
+   },
+   {
+    "ms": 750,
+    "hide": true,
+    "crouch": 0,
+    "armR": "side",
+    "eyes": "normal"
+   }
+  ],
+  "props": [
+   {
+    "s": "ninjahood",
+    "every": 3
+   },
+   {
+    "s": "target",
+    "at": "world",
+    "dx": 17,
+    "z": "back"
+   },
+   {
+    "s": "shu",
+    "at": "world",
+    "from": 4,
+    "to": 4,
+    "every": 1,
+    "enter": "cut",
+    "exit": "cut",
+    "path": [
+     [
+      4,
+      2,
+      4
+     ],
+     [
+      4.8,
+      15,
+      6
+     ],
+     [
+      5,
+      15,
+      6
+     ]
+    ]
+   },
+   {
+    "s": "shu",
+    "at": "world",
+    "dx": 15,
+    "dy": 6,
+    "seq": [
+     0
+    ],
+    "from": 5,
+    "to": 16,
+    "enter": "cut"
+   },
+   {
+    "s": "shu",
+    "at": "world",
+    "from": 7,
+    "to": 7,
+    "every": 1,
+    "enter": "cut",
+    "exit": "cut",
+    "path": [
+     [
+      7,
+      3,
+      15
+     ],
+     [
+      7.8,
+      18,
+      2
+     ],
+     [
+      8,
+      18,
+      2
+     ]
+    ]
+   },
+   {
+    "s": "shu",
+    "at": "world",
+    "dx": 18,
+    "dy": 2,
+    "seq": [
+     1
+    ],
+    "from": 8,
+    "to": 16,
+    "enter": "cut"
+   },
+   {
+    "s": "shu",
+    "at": "world",
+    "from": 10,
+    "to": 11,
+    "every": 1,
+    "enter": "cut",
+    "exit": "cut",
+    "path": [
+     [
+      10,
+      3,
+      8
+     ],
+     [
+      10.8,
+      14,
+      11
+     ],
+     [
+      11,
+      8,
+      24
+     ],
+     [
+      11.5,
+      -2,
+      30
+     ],
+     [
+      12,
+      -11,
+      17
+     ]
+    ]
+   },
+   {
+    "s": "shu",
+    "at": "head",
+    "seq": [
+     0
+    ],
+    "dy": -3,
+    "from": 12,
+    "to": 15,
+    "enter": "cut",
+    "exit": "cut"
+   },
+   {
+    "s": "shu",
+    "at": "world",
+    "seq": [
+     1
+    ],
+    "from": 16,
+    "to": 16,
+    "enter": "cut",
+    "exit": "pop",
+    "path": [
+     [
+      16,
+      -11,
+      14
+     ],
+     [
+      16.3,
+      -11,
+      0
+     ],
+     [
+      16.4,
+      -11,
+      3
+     ],
+     [
+      16.6,
+      -11,
+      0
+     ],
+     [
+      17,
+      -11,
+      0
+     ]
+    ]
+   }
+  ],
+  "fx": [
+   {
+    "t": "smoke",
+    "at": "world",
+    "dx": -11,
+    "dy": 4,
+    "from": 0,
+    "to": 1
+   },
+   {
+    "t": "shock",
+    "at": "world",
+    "dx": 15,
+    "dy": 9,
+    "from": 5,
+    "to": 5
+   },
+   {
+    "t": "shock",
+    "at": "world",
+    "dx": 18,
+    "dy": 5,
+    "from": 8,
+    "to": 8
+   },
+   {
+    "t": "exclaim",
+    "from": 13,
+    "to": 13,
+    "dy": 5
+   },
+   {
+    "t": "smoke",
+    "at": "world",
+    "dx": -11,
+    "dy": 4,
+    "from": 16,
+    "to": 16
+   }
+  ]
+ },
+ "prev": {
+  "title": "忍者三连镖",
+  "sprites": {
+   "headband": {
+    "frames": [
+     [
+      "K.................",
+      ".KBBBBBBglgBBBBBBB",
+      "K.mmmmmmmmmmmmmmmm"
+     ],
+     [
+      "..................",
+      "KKBBBBBBglgBBBBBBB",
+      ".Kmmmmmmmmmmmmmmmm"
+     ]
+    ]
+   },
+   "shuriken": {
+    "frames": [
+     [
+      "..l..",
+      "..g..",
+      "lgKgl",
+      "..g..",
+      "..l.."
+     ],
+     [
+      "l...l",
+      ".g.g.",
+      "..K..",
+      ".g.g.",
+      "l...l"
+     ]
+    ]
+   },
+   "target": {
+    "frames": [
+     [
+      "..rrrrr..",
+      ".rwwwwwr.",
+      "rwwrrrwwr",
+      "rwrwwwrwr",
+      "rwrwrwrwr",
+      "rwrwwwrwr",
+      "uwwrrrwwu",
+      ".uwwwwwu.",
+      "..uuuuu..",
+      "....n....",
+      "....n....",
+      "...Nnn..."
+     ]
+    ]
+   },
+   "halfL": {
+    "frames": [
+     [
+      "..rrr",
+      ".rwww",
+      "rwwrr",
+      "rwrww",
+      "rwrwr",
+      "rwrww",
+      "uwwrr",
+      ".uwww",
+      "..uuu",
+      "....n",
+      "....n",
+      "...Nn"
+     ]
+    ]
+   },
+   "halfR": {
+    "frames": [
+     [
+      "rrr..",
+      "wwwr.",
+      "rrwwr",
+      "wwrwr",
+      "rwrwr",
+      "wwrwr",
+      "rrwwu",
+      "wwwu.",
+      "uuu..",
+      "n....",
+      "n....",
+      "nn..."
+     ]
+    ]
+   }
+  },
+  "beats": [
+   {
+    "ms": 500,
+    "x": -10,
+    "hide": false,
+    "view": "front",
+    "eyes": "normal",
+    "arms": "side",
+    "lean": 0,
+    "tilt": 0
+   },
+   {
+    "ms": 200,
+    "crouch": 2,
+    "eyes": "closed",
+    "arms": "low"
+   },
+   {
+    "do": "spin",
+    "times": 1,
+    "crouch": 0,
+    "eyes": "normal"
+   },
+   {
+    "ms": 700,
+    "view": "right",
+    "eyes": "squint",
+    "armL": "fwd",
+    "armR": "raise",
+    "say": "HAI!"
+   },
+   {
+    "ms": 170,
+    "crouch": 1,
+    "armL": "side",
+    "eyes": "closed",
+    "say": ""
+   },
+   {
+    "ms": 80,
+    "crouch": 0,
+    "armR": "reach",
+    "eyes": "normal",
+    "lean": 1
+   },
+   {
+    "ms": 420,
+    "lean": 0
+   },
+   {
+    "ms": 160,
+    "armR": "raise",
+    "crouch": 1,
+    "tilt": 1,
+    "eyes": "squint"
+   },
+   {
+    "ms": 80,
+    "armR": "reach",
+    "crouch": 0,
+    "lean": 1
+   },
+   {
+    "ms": 330,
+    "lean": 0,
+    "tilt": 0
+   },
+   {
+    "ms": 250,
+    "crouch": 2,
+    "armL": "raise",
+    "armR": "low",
+    "eyes": "closed"
+   },
+   {
+    "ms": 80,
+    "crouch": 0,
+    "stretch": 1,
+    "armL": "reach",
+    "eyes": "normal",
+    "lean": 1
+   },
+   {
+    "ms": 900,
+    "stretch": 0,
+    "lean": 0,
+    "eyes": "squint"
+   },
+   {
+    "ms": 330,
+    "view": "front",
+    "arms": "side",
+    "eyes": "big"
+   },
+   {
+    "do": "cheer",
+    "times": 2,
+    "eyes": "happy"
+   },
+   {
+    "ms": 600,
+    "arms": "side",
+    "view": "right",
+    "eyes": "half",
+    "tilt": 1
+   },
+   {
+    "ms": 80,
+    "eyes": "closed"
+   },
+   {
+    "ms": 300,
+    "hide": true,
+    "tilt": 0,
+    "eyes": "normal"
+   }
+  ],
+  "props": [
+   {
+    "s": "headband",
+    "at": "head",
+    "dx": -1,
+    "from": 2,
+    "to": 17,
+    "every": 3,
+    "enter": "pop",
+    "exit": "pop"
+   },
+   {
+    "s": "target",
+    "at": "world",
+    "dx": 17,
+    "from": 0,
+    "to": 12,
+    "enter": "pop",
+    "exit": "cut"
+   },
+   {
+    "s": "shuriken",
+    "at": "world",
+    "from": 5,
+    "to": 5,
+    "every": 1,
+    "path": [
+     [
+      5,
+      -1,
+      8
+     ],
+     [
+      6,
+      15,
+      8
+     ]
+    ],
+    "enter": "cut",
+    "exit": "cut"
+   },
+   {
+    "s": "shuriken",
+    "at": "world",
+    "dx": 15,
+    "dy": 8,
+    "from": 6,
+    "to": 12,
+    "seq": [
+     1
+    ],
+    "enter": "cut",
+    "exit": "cut"
+   },
+   {
+    "s": "shuriken",
+    "at": "world",
+    "from": 8,
+    "to": 8,
+    "every": 1,
+    "path": [
+     [
+      8,
+      -1,
+      8
+     ],
+     [
+      9,
+      19,
+      4
+     ]
+    ],
+    "enter": "cut",
+    "exit": "cut"
+   },
+   {
+    "s": "shuriken",
+    "at": "world",
+    "dx": 19,
+    "dy": 4,
+    "from": 9,
+    "to": 12,
+    "seq": [
+     1
+    ],
+    "enter": "cut",
+    "exit": "cut"
+   },
+   {
+    "s": "shuriken",
+    "at": "world",
+    "from": 11,
+    "to": 11,
+    "every": 1,
+    "path": [
+     [
+      11,
+      -3,
+      9
+     ],
+     [
+      12,
+      17,
+      5
+     ]
+    ],
+    "enter": "cut",
+    "exit": "cut"
+   },
+   {
+    "s": "shuriken",
+    "at": "world",
+    "dx": 17,
+    "dy": 5,
+    "from": 12,
+    "to": 12,
+    "seq": [
+     1
+    ],
+    "enter": "cut",
+    "exit": "cut"
+   },
+   {
+    "s": "halfL",
+    "at": "world",
+    "from": 13,
+    "to": 17,
+    "path": [
+     [
+      13,
+      15,
+      0
+     ],
+     [
+      13.5,
+      13,
+      0
+     ],
+     [
+      17,
+      13,
+      0
+     ]
+    ],
+    "enter": "cut",
+    "exit": "pop"
+   },
+   {
+    "s": "halfR",
+    "at": "world",
+    "from": 13,
+    "to": 17,
+    "path": [
+     [
+      13,
+      19,
+      0
+     ],
+     [
+      13.5,
+      21,
+      0
+     ],
+     [
+      17,
+      21,
+      0
+     ]
+    ],
+    "enter": "cut",
+    "exit": "pop"
+   }
+  ],
+  "fx": [
+   {
+    "t": "smoke",
+    "at": "body",
+    "from": 2,
+    "to": 2
+   },
+   {
+    "t": "burst",
+    "at": "world",
+    "dx": 17,
+    "dy": 7,
+    "from": 12,
+    "to": 12,
+    "color": "y"
+   },
+   {
+    "t": "dust",
+    "at": "world",
+    "dx": 17,
+    "from": 13,
+    "to": 13
+   },
+   {
+    "t": "smoke",
+    "at": "body",
+    "from": 17,
+    "to": 17
+   }
+  ]
+ }
+}

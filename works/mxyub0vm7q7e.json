@@ -1,0 +1,612 @@
+{
+ "prompt": "在沙漠里挖出一瓶可乐，打开喷了一脸",
+ "at": 1797952180018,
+ "script": {
+  "acting": "热得发蔫，忽然脚下有东西反光，刨沙刨得飞起；挖出一瓶可乐高兴坏了，得意忘形猛摇几下，一拧开，整柱泡沫劈头盖脸浇下来；他面无表情地滴着可乐，甩甩头，把剩下半瓶喝了，真香。",
+  "title": "沙漠可乐",
+  "ground": "t",
+  "sprites": {
+   "cola": [
+    [
+     "..rr..",
+     "..ww..",
+     "..iN..",
+     ".iNNN.",
+     "iNNNNK",
+     "rrrrru",
+     "rwwwwu",
+     "rrwwru",
+     "wrrrru",
+     "iNNNNK",
+     "iNNNNK",
+     ".KKKK."
+    ]
+   ],
+   "colaE": [
+    [
+     "......",
+     "..ii..",
+     "..ib..",
+     ".i..b.",
+     "i....b",
+     "rrrrru",
+     "rwwwwu",
+     "rrwwru",
+     "wrrrru",
+     "i....b",
+     "iNNNNK",
+     ".KKKK."
+    ]
+   ],
+   "spray": [
+    [
+     "......................",
+     "......................",
+     ".................N.N..",
+     "................NwNwN.",
+     ".................NNN..",
+     "......................",
+     "......................",
+     "......................",
+     "......................",
+     "......................",
+     "......................",
+     "......................"
+    ],
+    [
+     "............NNNNN.....",
+     "..........NNNwwNNNN...",
+     ".........NNwNN..NNNN..",
+     "........NNwN......NN..",
+     ".......NNwNN......NN..",
+     "...N..NNwNNN..........",
+     "..N.NNNNNNNNN.N.......",
+     "...NNwwNNNNwwNN.......",
+     "..NNwNNNNNNNNwNN......",
+     "...NNNNNwwNNNNN.......",
+     ".N..NNNNNNNNNN..N.....",
+     "...N..NN..NN..N......."
+    ],
+    [
+     "...........NNNNNN.....",
+     ".........NNNNwwNNNN...",
+     "........NNNwN...NNNN..",
+     ".......NNNwN......NN..",
+     "......NNNwNN......NN..",
+     "..N..NNNwNNN..N.......",
+     ".N.NNwNNNNNNNNN.......",
+     "..NNNNNNwwNNNNwN......",
+     ".NNwwNNNNNNNwNNN......",
+     "..NNNNwNNNNwwNN.......",
+     "...NNNNNNNNNNNN.N.....",
+     "..N..N..NN...N........"
+    ]
+   ],
+   "drips": [
+    [
+     "NNNN.NNNNNN.NNNN",
+     "N..N..NN.N...N.N",
+     "N.....N......N..",
+     "................",
+     "................",
+     "N.....N.......N.",
+     "......N.......N."
+    ],
+    [
+     "NNNN.NNNNNN.NNNN",
+     "N..N..NN.N...N.N",
+     "N..N..N......N.N",
+     "................",
+     "................",
+     "......N.......N.",
+     "N.............N.",
+     "N.....N........."
+    ]
+   ],
+   "pit": [
+    [
+     "..............",
+     "..............",
+     "....tt.t......",
+     "..ttttttt....."
+    ],
+    [
+     "..............",
+     "......tt......",
+     "...tttott.....",
+     ".tttttttttt..."
+    ],
+    [
+     "......ot......",
+     "....ottttt....",
+     "..tottttttt...",
+     "ttttttttttttn."
+    ]
+   ],
+   "cactus": [
+    [
+     "...EeG...",
+     "...EeG...",
+     "G..EeG...",
+     "eG.EeG.eG",
+     "eG.EeG.eG",
+     "EeeEeG.eG",
+     ".EEEeGeeG",
+     "...EeGEE.",
+     "...EeG...",
+     "...EeG...",
+     "...EeG...",
+     "...EeG..."
+    ]
+   ]
+  },
+  "beats": [
+   {
+    "ms": 500,
+    "x": -6,
+    "eyes": "half",
+    "crouch": 1,
+    "tilt": -1
+   },
+   {
+    "ms": 330,
+    "crouch": 0,
+    "tilt": 0,
+    "view": "right",
+    "eyes": "big",
+    "lookY": 1
+   },
+   {
+    "do": "type",
+    "times": 5,
+    "eyes": "squint",
+    "lookY": 0
+   },
+   {
+    "ms": 170,
+    "view": "right",
+    "crouch": 3,
+    "legs": "dig",
+    "arms": "low",
+    "eyes": "closed"
+   },
+   {
+    "ms": 660,
+    "view": "front",
+    "crouch": 0,
+    "bob": 1,
+    "legs": "stand",
+    "armR": "raise",
+    "armL": "mid",
+    "eyes": "happy"
+   },
+   {
+    "ms": 420,
+    "bob": 0,
+    "arms": "side",
+    "eyes": "big",
+    "lookX": 1
+   },
+   {
+    "ms": 80,
+    "armR": "mid",
+    "legs": "walk1",
+    "eyes": "happy",
+    "lookX": 0
+   },
+   {
+    "ms": 80,
+    "armR": "low",
+    "legs": "walk3",
+    "crouch": 1
+   },
+   {
+    "ms": 80,
+    "armR": "mid",
+    "legs": "walk1",
+    "crouch": 0
+   },
+   {
+    "ms": 80,
+    "armR": "low",
+    "legs": "walk3",
+    "crouch": 1
+   },
+   {
+    "ms": 80,
+    "armR": "mid",
+    "legs": "walk1",
+    "crouch": 0
+   },
+   {
+    "ms": 80,
+    "armR": "low",
+    "crouch": 1,
+    "legs": "walk3"
+   },
+   {
+    "ms": 420,
+    "armR": "side",
+    "crouch": 1,
+    "legs": "dig",
+    "eyes": "winkL",
+    "tilt": -1
+   },
+   {
+    "ms": 830,
+    "crouch": 0,
+    "tilt": 0,
+    "legs": "splay",
+    "armL": "mid",
+    "eyes": "tall"
+   },
+   {
+    "ms": 580,
+    "legs": "stand",
+    "armL": "side",
+    "crouch": 1,
+    "eyes": "closed"
+   },
+   {
+    "ms": 750,
+    "crouch": 0,
+    "eyes": "half"
+   },
+   {
+    "do": "shake",
+    "times": 2,
+    "eyes": "closed"
+   },
+   {
+    "ms": 750,
+    "view": "front",
+    "armR": "mid",
+    "armL": "hip",
+    "bob": 1,
+    "eyes": "bliss",
+    "tilt": 1
+   },
+   {
+    "ms": 330,
+    "arms": "side",
+    "bob": 0,
+    "tilt": 0,
+    "eyes": "happy"
+   }
+  ],
+  "props": [
+   {
+    "s": "sun",
+    "dx": 15,
+    "dy": 29
+   },
+   {
+    "s": "cactus",
+    "at": "world",
+    "dx": -19,
+    "z": "back"
+   },
+   {
+    "s": "pit",
+    "at": "world",
+    "dx": 9,
+    "from": 2,
+    "to": 2,
+    "every": 7,
+    "enter": "cut"
+   },
+   {
+    "s": "pit",
+    "at": "world",
+    "dx": 9,
+    "seq": [
+     2
+    ],
+    "from": 3,
+    "to": 18,
+    "enter": "cut"
+   },
+   {
+    "s": "cola",
+    "at": "handR",
+    "from": 4,
+    "to": 12,
+    "enter": "toss",
+    "exit": "cut"
+   },
+   {
+    "s": "colaE",
+    "at": "handR",
+    "from": 13,
+    "to": 18,
+    "enter": "cut"
+   },
+   {
+    "s": "spray",
+    "at": "face",
+    "dx": 0,
+    "dy": -1,
+    "from": 13,
+    "to": 13,
+    "seq": [
+     0,
+     1,
+     2,
+     1,
+     2,
+     1,
+     2,
+     1,
+     2,
+     1
+    ],
+    "every": 1,
+    "enter": "cut",
+    "exit": "cut"
+   },
+   {
+    "s": "drips",
+    "at": "face",
+    "dy": -4,
+    "from": 14,
+    "to": 15,
+    "every": 4,
+    "enter": "cut",
+    "exit": "cut"
+   }
+  ],
+  "fx": [
+   {
+    "t": "sweat",
+    "from": 0,
+    "to": 0
+   },
+   {
+    "t": "dust",
+    "at": "world",
+    "dx": 9,
+    "from": 2,
+    "to": 3
+   },
+   {
+    "t": "sparkle",
+    "at": "handR",
+    "dy": 5,
+    "from": 4,
+    "to": 4
+   },
+   {
+    "t": "sweat",
+    "from": 16,
+    "to": 16,
+    "color": "N"
+   },
+   {
+    "t": "hearts",
+    "from": 17,
+    "to": 17
+   }
+  ]
+ },
+ "prev": {
+  "title": "沙漠可乐",
+  "ground": "t",
+  "sprites": {
+   "cola": {
+    "frames": [
+     [
+      ".gl.",
+      ".kN.",
+      "kNNN",
+      "urrr",
+      "wwww",
+      "urrr",
+      "kNNN",
+      "kNNN",
+      ".kk."
+     ]
+    ],
+    "grip": [
+     [
+      2,
+      5
+     ]
+    ]
+   },
+   "sandpile": [
+    [
+     "....tt....",
+     "..nttttt..",
+     ".nntttttt.",
+     "nnnttttttt"
+    ]
+   ],
+   "cactus": [
+    [
+     "...ee...",
+     "..Eee...",
+     "..Eee.e.",
+     "e.Eee.e.",
+     "e.Eeeee.",
+     "eeEee...",
+     "..Eee...",
+     "..Eee..."
+    ]
+   ]
+  },
+  "beats": [
+   {
+    "ms": 660,
+    "x": -4,
+    "view": "front",
+    "eyes": "normal"
+   },
+   {
+    "ms": 160,
+    "eyes": "closed"
+   },
+   {
+    "ms": 250,
+    "view": "right",
+    "crouch": 2,
+    "armR": "low",
+    "eyes": "closed"
+   },
+   {
+    "ms": 160,
+    "crouch": 3,
+    "armL": "fwd",
+    "armR": "low",
+    "eyes": "squint"
+   },
+   {
+    "ms": 120,
+    "armL": "low",
+    "armR": "fwd"
+   },
+   {
+    "ms": 200,
+    "armL": "fwd",
+    "armR": "low",
+    "tilt": 1
+   },
+   {
+    "ms": 420,
+    "crouch": 2,
+    "arms": "fwd",
+    "eyes": "big",
+    "tilt": 0
+   },
+   {
+    "ms": 80,
+    "crouch": 0,
+    "stretch": 1,
+    "armL": "side",
+    "armR": "raise",
+    "eyes": "normal"
+   },
+   {
+    "ms": 700,
+    "stretch": 0,
+    "view": "front",
+    "eyes": "happy",
+    "tilt": 1
+   },
+   {
+    "ms": 250,
+    "crouch": 1,
+    "armR": "fwd",
+    "eyes": "squint",
+    "tilt": 0
+   },
+   {
+    "do": "shiver",
+    "times": 3,
+    "eyes": "closed"
+   },
+   {
+    "ms": 80,
+    "crouch": 0,
+    "armR": "mid",
+    "eyes": "big",
+    "lookY": 1
+   },
+   {
+    "ms": 900,
+    "eyes": "x",
+    "lean": -1,
+    "say": "!?"
+   },
+   {
+    "ms": 500,
+    "armR": "side",
+    "eyes": "half",
+    "lean": 0,
+    "lookY": 0,
+    "say": ""
+   },
+   {
+    "ms": 160,
+    "eyes": "closed"
+   },
+   {
+    "ms": 420,
+    "arms": "side",
+    "eyes": "half"
+   }
+  ],
+  "props": [
+   {
+    "s": "sun",
+    "at": "world",
+    "dx": 15,
+    "dy": 30
+   },
+   {
+    "s": "cactus",
+    "at": "world",
+    "dx": -20,
+    "z": "back"
+   },
+   {
+    "s": "sandpile",
+    "at": "world",
+    "dx": 11,
+    "from": 4,
+    "to": 15,
+    "enter": "pop"
+   },
+   {
+    "s": "cola",
+    "at": "handR",
+    "hands": "R",
+    "from": 7,
+    "to": 12,
+    "enter": "pop"
+   },
+   {
+    "s": "cola",
+    "at": "world",
+    "dx": 9,
+    "rot": 1,
+    "from": 13,
+    "to": 15,
+    "enter": "drop"
+   }
+  ],
+  "fx": [
+   {
+    "t": "dust",
+    "at": "world",
+    "dx": 11,
+    "from": 3,
+    "to": 5
+   },
+   {
+    "t": "exclaim",
+    "from": 6,
+    "to": 6
+   },
+   {
+    "t": "sparkle",
+    "at": "handR",
+    "from": 8,
+    "to": 8
+   },
+   {
+    "t": "splash",
+    "at": "face",
+    "from": 11,
+    "to": 12,
+    "color": "N"
+   },
+   {
+    "t": "sweat",
+    "at": "face",
+    "from": 13,
+    "to": 14,
+    "color": "N"
+   }
+  ]
+ }
+}
