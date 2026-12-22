@@ -38,16 +38,17 @@ function show() {
     s.textContent = Math.round(g.n * 1000 / Clawd.FPS) + ' ms'; b.append(c, s); b.setAttribute('aria-label', `第 ${k + 1} 帧`);
     b.onclick = () => { setPlay(false); t = g.i; draw(); }; paint(c, R, g.i, back()); return b;
   }));
-  $('strip').scrollLeft = 0; $('undo').disabled = at <= 0; $('redo').disabled = at >= hist.length - 1; draw();
+  $('strip').scrollLeft = 0; $('seek').max = R.frames.length - 1; $('take').textContent = `${at + 1} / ${hist.length}`; $('hist').hidden = hist.length < 2; $('mname').textContent = R.title; mark(); $('undo').disabled = at <= 0; $('redo').disabled = at >= hist.length - 1; draw();
 }
 let onEl = null;
 function draw() {
   if (busy || outro) return;
-  paint($('view'), R, Math.floor(t) % R.frames.length, back()); $('view').classList.toggle('solid', !!back());
+  paint($('view'), R, Math.floor(t) % R.frames.length, back()); $('screen').style.background = back() || '';
   const f = Math.floor(t) % R.frames.length, k = groups.findIndex(g => f >= g.i && f < g.i + g.n), el = $('strip').children[k];
-  if (el !== onEl) { onEl && onEl.classList.remove('on'); el && el.classList.add('on'); onEl = el; }
+  if (el !== onEl) { onEl && onEl.classList.remove('on'); el && el.classList.add('on'); onEl = el; if (el && !$('strip').matches(':hover')) $('strip').scrollLeft = el.offsetLeft - $('strip').clientWidth / 2 + 46; }
+  $('seek').value = f; $('seek').style.setProperty('--p', f / Math.max(1, R.frames.length - 1) * 100 + '%');
 }
-function setPlay(v) { outro = null; playing = v; $('play').textContent = v ? '暂停' : '播放'; }
+function setPlay(v) { outro = null; playing = v; $('play').classList.toggle('on', v); $('play').setAttribute('aria-label', v ? '暂停' : '播放'); }
 function push(script, prompt, keep) { hist = hist.slice(0, at + 1); hist.push({ script, prompt }); if (hist.length > 40) hist.shift(); at = hist.length - 1; if (!keep) setPlay(!still); show(); }
 
 const TH = ClawdTheater.Theater(C); let outro = null; // 生成时的小剧场；outro 是收尾的一小段
@@ -56,13 +57,14 @@ function skit() { // 演一格；减少动态效果时每个状态只放一张�
   if (still) { if (busy.k !== busy.shown) { busy.shown = busy.k; const r = TH.clip(busy.k); paint($('view'), r, Math.floor(r.frames.length * .6), null); } return; }
   const { r, i } = TH.tick(); paint($('view'), r, i, null);
 }
-let cards = [], last = 0, clock = 0;
+let cards = [], wide = false, last = 0, clock = 0;
 const seen = new IntersectionObserver(es => es.forEach(e => { const c = cards.find(c => c.cv === e.target); if (c) { c.on = e.isIntersecting; if (c.on && !c.r) { c.r = C.render(c.script); paint(c.cv, c.r, Math.floor(c.r.frames.length / 2), c.r.bg); } } }), { rootMargin: '80px' });
 function loop(now) {
   const dt = Math.min(200, now - last); last = now; const c0 = Math.floor(clock * Clawd.FPS); clock += dt / 1000; const tick = Math.floor(clock * Clawd.FPS);
-  if (busy) { $('view').classList.remove('solid'); for (let n = c0; n < tick; n++) skit(); }
-  else if (outro) { if (tick !== c0) { $('view').classList.remove('solid'); paint($('view'), outro.r, outro.f, null); outro.f += tick - c0; if (outro.f >= outro.r.frames.length) { outro = null; t = 0; draw(); } } }
+  if (busy) { $('screen').style.background = ''; for (let n = c0; n < tick; n++) skit(); }
+  else if (outro) { if (tick !== c0) { $('screen').style.background = ''; paint($('view'), outro.r, outro.f, null); outro.f += tick - c0; if (outro.f >= outro.r.frames.length) { outro = null; t = 0; draw(); } } }
   else if (playing && R) { const a = Math.floor(t); t = (t + dt * C.FPS / 1000 * +$('speed').value) % R.frames.length; if (Math.floor(t) !== a) draw(); }
+  if (tick !== c0) PAL.tick();
   if (tick !== c0 && !still) for (const c of cards) if (c.on) paint(c.cv, c.r || (c.r = C.render(c.script)), tick % c.r.frames.length, c.r.bg);
   requestAnimationFrame(loop);
 }
@@ -71,17 +73,22 @@ function loop(now) {
 function shelf() {
   seen.disconnect(); cards = [];
   const items = tab === 'ex' ? [...PRE.filter(p => p.show), ...PRE.filter(p => !p.show && !p.official), ...PRE.filter(p => p.official)].map(p => ({ prompt: p.prompt, script: p.script })) : mine;
-  $('empty').hidden = tab === 'ex' || items.length > 0;
-  $('list').replaceChildren(...items.map(it => {
-    const d = document.createElement('div'), b = document.createElement('button'), cv = Object.assign(document.createElement('canvas'), { width: 288, height: 288 }), h = document.createElement('b'), s = document.createElement('small');
-    d.className = 'card'; h.textContent = it.script.title || '未命名'; s.textContent = it.prompt; b.append(cv, h, s);
-    b.onclick = () => { if (busy) return; $('ask').value = it.prompt; push(it.script, it.prompt); scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' }); };
+  const q = $('find').value.trim().toLowerCase(), hit = q ? items.filter(it => (it.script.title + it.prompt).toLowerCase().includes(q)) : items, few = !wide && !q && hit.length > 24;
+  $('empty').hidden = hit.length > 0; $('empty').textContent = q ? '没找到。要不让 Clawd 现拍一部？' : '还没有作品，去上面开拍第一部吧。';
+  $('all').hidden = !few; $('all').textContent = `全部 ${hit.length} 部`;
+  $('list').replaceChildren(...(few ? hit.slice(0, 18) : hit).map(it => {
+    const d = document.createElement('div'), b = document.createElement('button'), cv = Object.assign(document.createElement('canvas'), { width: 288, height: 288 }), h = document.createElement('b');
+    d.className = 'card'; h.textContent = it.script.title || '未命名'; b.title = it.prompt; d.script = it.script; b.append(cv, h);
+    b.onclick = () => { if (busy) return; push(it.script, it.prompt); scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' }); };
     d.append(b);
     if (it.id) { const x = document.createElement('button'); x.className = 'x'; x.textContent = '×'; x.setAttribute('aria-label', '删除 ' + h.textContent);
       x.onclick = () => { if (x.dataset.sure) return drop(it.id); x.dataset.sure = 1; x.textContent = '删除？'; x.style.width = 'auto'; setTimeout(() => { delete x.dataset.sure; x.textContent = '×'; x.style.width = ''; }, 3000); }; d.append(x); }
     const c = { cv, script: it.script }; cards.push(c); seen.observe(cv); return d;
-  }));
+  })); mark();
 }
+const mark = () => [...$('list').children].forEach(d => d.classList.toggle('now', !!hist[at] && d.script === hist[at].script));
+$('find').oninput = () => shelf(); $('all').onclick = () => { wide = true; shelf(); };
+$('dice').onclick = () => { if (busy) return; const p = PRE[Math.floor(Math.random() * PRE.length)]; push(p.script, p.prompt); PAL.play('hop'); scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' }); };
 const KEY = 'clawd-works', HIDE_KEY = 'clawd-works-hidden';
 const SEED = Array.isArray(window.CLAWD_WORKS) ? window.CLAWD_WORKS.filter(m => m && m.script && Array.isArray(m.script.beats)) : [];
 function loadLocalMine() {
@@ -118,24 +125,25 @@ async function drop(id) {
 }
 
 // —— 生成 ——
-const ERR = { not_granted: '没有获得使用模型的许可，这次用关键词拼了一版。', bad_key: 'API 密钥无效或没有权限，请点右上角菜单检查密钥。', rate_limited: '请求太频繁或用量到上限了，请稍后再试。', session_expired: '登录过期了，请重新登录。', refused: '模型不方便画这个，换个说法试试。', invalid_json: '这次的剧本没写完整，请再点一次。', empty_completion: '这次没有生成内容，请换个说法再试。', images_unavailable: '这里不能发送图片，看图精修用不了。' };
+const ERR = { not_granted: '没有获得使用模型的许可，这次用关键词拼了一版。', bad_key: 'API 密钥无效或没有权限，请点右上角检查密钥。', rate_limited: '请求太频繁或用量到上限了，请稍后再试。', session_expired: '登录过期了，请重新登录。', refused: '模型不方便画这个，换个说法试试。', invalid_json: '这次的剧本没写完整，请再点一次。', empty_completion: '这次没有生成内容，请换个说法再试。', images_unavailable: '这里不能发送图片，没法自己挑毛病。' };
 async function sheetBlob() {
   const pick = groups.length <= 16 ? groups : Array.from({ length: 16 }, (_, i) => groups[Math.floor(i * groups.length / 16)]);
   const S = 288, cv = Object.assign(document.createElement('canvas'), { width: S * 4, height: S * Math.ceil(pick.length / 4) }), x = cv.getContext('2d'), one = Object.assign(document.createElement('canvas'), { width: S, height: S });
   pick.forEach((g, i) => { paint(one, R, g.i, R.bg || '#bcd1ca'); x.drawImage(one, i % 4 * S, Math.floor(i / 4) * S); x.strokeStyle = '#fff'; x.strokeRect(i % 4 * S, Math.floor(i / 4) * S, S, S); });
   return new Promise(r => cv.toBlob(r, 'image/png'));
 }
-function lock(v) { busy = v ? {} : null; for (const i of ['make', 'edit', 'look', 'undo', 'redo', 'apply']) $(i).disabled = v; $('stop').hidden = !v; if (!v) { $('undo').disabled = at <= 0; $('redo').disabled = at >= hist.length - 1; } }
+const PAL = ClawdPal(C, $('pal'), still);
+const clap = () => { $('stick').classList.add('hit'); PAL.play('shock'); if (!busy) setTimeout(() => $('stick').classList.remove('hit'), 420); };
+function lock(v) { busy = v ? {} : null; document.body.classList.toggle('rolling', v); if (v) clap(); else { $('stick').classList.remove('hit'); } $('make').hidden = v; $('look').hidden = v || !canLook || mode !== 'edit'; for (const i of ['mnew', 'medit', 'ask', 'deep']) $(i).disabled = v; for (const i of ['make', 'look', 'undo', 'redo', 'apply']) $(i).disabled = v; $('stop').hidden = !v; if (!v) { $('undo').disabled = at <= 0; $('redo').disabled = at >= hist.length - 1; } }
 let ctl = null;
 async function run(mode) {
   if (busy) return;
   const req = $('ask').value.trim(), cur = hist[at];
-  if (!req && mode !== 'look') { say('先写一句话，告诉 Clawd 要演什么。'); $('ask').focus(); return; }
-  const offline = () => { const s = Brain.local(req), k = s.known; delete s.known; push(s, req); save(req, s); return k; };
+  if (!req && mode !== 'look') { say('先写一句。'); $('ask').focus(); return; }
+  const offline = () => { clap(); const s = Brain.local(req), k = s.known; delete s.known; push(s, req); save(req, s); return k; };
   if (!sample) {
-    if (mode !== 'new') { sayKeyPrompt((window.clawdHint || '修改需要大模型，当前页面还没配置密钥。') + '可以直接改下面的剧本，或', '配置密钥', '在支持模型的环境里打开。'); return; }
-    const why = window.clawdHint || '当前页面还没配置模型密钥。';
-    sayKeyPrompt(why + (offline() ? ' 先用关键词拼了一版。' : ' 也没认出关键词，先让 Clawd 站着等你。'));
+    if (mode !== 'new') { sayKeyPrompt('改片要先接上模型。', '接上模型', ''); return; }
+    sayKeyPrompt(offline() ? '还没接上模型，先用关键词拼了一版。' : '还没接上模型，Clawd 不知道怎么演。', '接上模型', window.clawdHint || '');
     return;
   }
   const goal = mode === 'look' ? cur.prompt : req, name = mode === 'edit' ? cur.prompt + '；' + req : goal;
@@ -161,29 +169,38 @@ async function run(mode) {
       try { let s2 = await sample.json(Brain.buildPrompt(goal, s, true, life.en, true), { ...opt, onText: undefined }); if (Array.isArray(s2)) s2 = s2[0]; if (s2 && Array.isArray(s2.beats) && s2.beats.length) { C.render(s2); const l2 = Life.check(C, s2); if (l2.en.length <= life.en.length) { s = s2; life = l2; } } }
       catch (e) { if (e && e.code === 'cancelled') throw e; } // 第二遍失败就用第一版
     }
-    lock(false); push(s, name); finale('done'); save(name, s); say(mode === 'look' ? '精修好了。不喜欢可以点“上一版”。' : life.zh.length > 1 ? `做好了。体检发现：${life.zh.slice(0, 2).join('、')}。可以点“看图精修”。` : '做好了。想调整就再写一句，点“在这个基础上改”。');
+    lock(false); push(s, name); $('ask').value = ''; setMode('edit'); finale('done'); PAL.play('yay'); save(name, s); say(mode === 'look' ? '挑完了，重拍了一版。' : life.zh.length > 1 ? `拍好了，不过${life.zh.slice(0, 2).join('、')}。可以“让它自己挑毛病”。` : '好，过！');
   } catch (e) {
     lock(false); const code = e && e.code;
     if (code === 'cancelled') { say('已停止。'); finale('cut'); }
-    else { if (code === 'not_granted' && mode === 'new') offline(); say((e && e.detail) || ERR[code] || '这次没成功，请再试一次。'); finale(code === 'rate_limited' ? 'tired' : 'oops'); }
+    else { if (code === 'not_granted' && mode === 'new') offline(); say((e && e.detail) || ERR[code] || '这次没成功，请再试一次。'); finale(code === 'rate_limited' ? 'tired' : 'oops'); PAL.play('dizzy'); }
     draw();
   } finally { clearInterval(timer); }
 }
-$('make').onclick = () => run('new'); $('edit').onclick = () => run('edit'); $('look').onclick = () => run('look'); $('stop').onclick = () => ctl && ctl.abort();
-$('ask').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); run('new'); } };
+let mode = 'new', canLook = false;
+function setMode(m, focus) { // 一个输入框一个主按钮：拍新的，或改正在放的这部
+  mode = m; const ed = m === 'edit'; $('mnew').setAttribute('aria-pressed', !ed); $('medit').setAttribute('aria-pressed', ed);
+  $('ask').placeholder = ed ? '哪里要改？' : '让 Clawd 演点什么？'; $('make').textContent = ed ? '照这样改' : '开拍！';
+  $('look').hidden = !ed || !canLook || !!busy; $('deep').closest('label').hidden = ed; if (focus) $('ask').focus();
+}
+$('mnew').onclick = () => setMode('new', true); $('medit').onclick = () => setMode('edit', true); setMode('new');
+$('make').onclick = () => run(mode); $('look').onclick = () => run('look'); $('stop').onclick = () => ctl && ctl.abort();
+$('ask').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); run(mode); } };
 
 // —— 控制 ——
 $('play').onclick = $('view').onclick = () => setPlay(!playing);
-const step = d => { setPlay(false); const f = Math.floor(t) % R.frames.length, k = groups.findIndex(g => f >= g.i && f < g.i + g.n), g = groups[(k + d + groups.length) % groups.length]; t = g.i; draw(); if (onEl) $('strip').scrollLeft = onEl.offsetLeft - $('strip').offsetLeft - 120; };
+const step = d => { setPlay(false); const f = Math.floor(t) % R.frames.length, k = groups.findIndex(g => f >= g.i && f < g.i + g.n), g = groups[(k + d + groups.length) % groups.length]; t = g.i; draw(); };
+$('seek').oninput = e => { setPlay(false); t = +e.target.value; draw(); };
+addEventListener('keydown', e => { if (busy || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input,textarea,select,button,a,[role=dialog]')) return; if (e.key === ' ') { e.preventDefault(); setPlay(!playing); } else if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1); });
 $('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
 $('undo').onclick = () => { at--; show(); }; $('redo').onclick = () => { at++; show(); };
 $('apply').onclick = () => { try { const s = JSON.parse($('json').value); C.render(s); push(s, hist[at].prompt); save(hist[at].prompt, s); say('已应用手改的剧本。'); } catch (e) { say('剧本不是有效的 JSON，请检查括号和逗号。'); } };
 $('copy').onclick = async () => { try { await navigator.clipboard.writeText($('json').value); say('剧本已复制。'); } catch (e) { $('json').select(); say('请按 Ctrl+C 或 ⌘C 复制。'); } };
 const SW = [['auto', '跟随剧本（默认透明）', ''], ['#faf9f5', '米白', '#faf9f5'], ['#ffffff', '白', '#fff'], ['#141413', '黑', '#141413'], ['#6a9bcc', '天蓝', '#6a9bcc'], ['#f2c977', '金黄', '#f2c977'], ['#cbcadb', '淡紫', '#cbcadb']];
-$('sws').append(...SW.map(([v, n, c]) => { const b = document.createElement('button'); b.className = 'sw' + (c ? '' : ' t'); b.style.background = c; b.title = n; b.setAttribute('aria-label', '背景：' + n); b.setAttribute('aria-pressed', v === bg); b.onclick = () => { bg = v; [...$('sws').children].forEach(x => x.setAttribute('aria-pressed', x === b)); [...$('strip').children].forEach((e, i) => paint(e.firstChild, R, groups[i].i, back())); draw(); }; return b; }));
-const deal = CLAWD_IDEAS.dealer(), more = document.createElement('button'); more.id = 'more'; more.textContent = '↻ 换一批'; more.setAttribute('aria-label', '换一批灵感');
-const ideas = () => $('chips').replaceChildren(...deal(6).map(q => { const b = document.createElement('button'); b.textContent = q; b.onclick = () => { $('ask').value = q; $('ask').focus(); }; return b; }), more);
-more.onclick = () => { ideas(); more.focus({ preventScroll: true }); }; ideas();
+$('sws').append(...SW.map(([v, n, c]) => { const b = document.createElement('button'); b.className = 'sw' + (c ? '' : ' t'); b.append(document.createElement('i')); b.firstChild.style.background = c; b.title = n; b.setAttribute('aria-label', '背景：' + n); b.setAttribute('aria-pressed', v === bg); b.onclick = () => { bg = v; [...$('sws').children].forEach(x => x.setAttribute('aria-pressed', x === b)); [...$('strip').children].forEach((e, i) => paint(e.firstChild, R, groups[i].i, back())); draw(); }; return b; }));
+const deal = CLAWD_IDEAS.dealer(), ideas = () => $('chips').replaceChildren(...deal(6).map(q => { const b = document.createElement('button'); b.textContent = q; b.onclick = () => { $('ask').value = q; setMode('new', true); PAL.play('hop'); }; return b; }));
+$('more').onclick = () => { ideas(); $('more').classList.remove('spin'); void $('more').offsetWidth; $('more').classList.add('spin'); setTimeout(() => $('more').classList.remove('spin'), 320); }; ideas();
+$('open').onclick = () => { const h = $('script').hidden = !$('script').hidden; $('open').setAttribute('aria-expanded', !h); };
 const pickTab = v => { tab = v; $('t1').setAttribute('aria-selected', v === 'ex'); $('t2').setAttribute('aria-selected', v === 'me'); shelf(); };
 $('t1').onclick = () => pickTab('ex'); $('t2').onclick = () => pickTab('me');
 
@@ -205,14 +222,14 @@ $('sheet').onclick = () => { const S = 192, n = groups.length, k = Math.min(n, 1
 // —— 比例图 ——
 { const r = C.render({ beats: [{ ms: 80 }] }), g = r.frames[0]; let s = '<rect x="-1" y="-1" width="26" height="18" fill="#faf9f5"/>';
   for (let y = 0; y < 16; y++) for (let x = 0; x < 24; x++) { const c = g[(28 + y) * 48 + 12 + x]; s += `<rect x="${x}" y="${y}" width="1" height="1" fill="${c ? r.pal[c] : 'none'}" stroke="#141413" stroke-opacity=".18" stroke-width=".05"/>`; }
-  const T = (x, y, v, a) => `<text x="${x}" y="${y}" font-size="1.15" font-weight="700" text-anchor="${a || 'middle'}" fill="#141413">${v}</text>`, L = (a, b, c, d) => `<path d="M${a} ${b}L${c} ${d}" stroke="#141413" stroke-width=".14"/>`;
+  const T = (x, y, v, a) => `<text x="${x}" y="${y}" font-size="1.15" font-weight="700" text-anchor="${a || 'middle'}" fill="currentColor">${v}</text>`, L = (a, b, c, d) => `<path d="M${a} ${b}L${c} ${d}" stroke="currentColor" stroke-width=".14"/>`;
   s += L(4, -2, 20, -2) + L(4, -2.4, 4, -1.6) + L(20, -2.4, 20, -1.6) + T(12, -2.7, '身体 16') + L(0, 18, 24, 18) + L(0, 17.6, 0, 18.4) + L(24, 17.6, 24, 18.4) + T(12, 19.5, '含手臂 24') + L(26, 0, 26, 16) + L(25.6, 0, 26.4, 0) + L(25.6, 16, 26.4, 16) + T(26.7, 8.4, '高 16', 'start');
   $('fig').innerHTML = s; }
 
 // —— 启动 ——
 function start(d) {
   if (d && d.hist && d.hist.length) { hist = d.hist; at = Math.min(d.at | 0, hist.length - 1); $('ask').value = d.ask || ''; show(); }
-  else { $('ask').value = PRE[3].prompt; push(PRE[3].script, PRE[3].prompt); }
+  else { const top = PRE.filter(p => ['卡在烟囱里', '滚雪球', '冲浪翻车记', '月亮台灯', '考古大发现'].includes(p.script.title)), p = top[Math.floor(Math.random() * top.length)] || PRE[0]; push(p.script, p.prompt); }
   setPlay(playing); shelf(); requestAnimationFrame(n => { last = n; loop(n); });
 }
 const hot = window.claude && window.claude.hot;
@@ -224,9 +241,9 @@ async function refreshSample() {
   sample = await use('sample');
   if (sample) {
     const l = await sample.limits().catch(() => null);
-    $('look').hidden = !(l && l.images);
+    canLook = !!(l && l.images); setMode(mode);
   } else {
-    $('look').hidden = true;
+    canLook = false; setMode(mode);
   }
 }
 refreshSample();

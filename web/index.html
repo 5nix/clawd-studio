@@ -6,37 +6,143 @@
 <title>Clawd 片场</title>
 <meta name="description" content="一句话生成 Clawd 像素动画。支持浏览器直连 API Key 或本地运行，编排动作、道具和特效，导出 GIF、PNG、SVG 和精灵图。">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
-<meta name="claude:search" content="Clawd 动画生成器，像素动画工作室。输入一句话，Claude 编排动作、道具和特效，生成 Clawd（Claude Code 吉祥物）的像素动画或造型，可继续修改，导出 GIF、PNG、SVG 和精灵图。页面上方是彩色舞台和输入框，下方是逐帧条、作品架和官方像素规格。Clawd animation maker, pixel sprite generator.">
+<meta name="claude:search" content="Clawd 动画生成器，像素动画工作室。输入一句话，Claude 编排动作、道具和特效，生成 Clawd（Claude Code 吉祥物）的像素动画或造型，可继续修改，导出 GIF、PNG、SVG 和精灵图。页面像一个橙色片场：输入框是场记板，动画在监视器里播放，下面是一卷可逐帧点选的胶片和示例片库。Clawd animation maker, pixel sprite generator.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap">
-<style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#161614);--ink:light-dark(#141413,#f5f3ec);--soft:light-dark(#5e5d59,#b5b2a7);--stage:light-dark(#bcd1ca,#2c443e);--stageink:light-dark(#141413,#f5f3ec);--line:light-dark(#d9d7ce,#3a3934);--field:light-dark(#fff,#1d2c28);--acc:#d97757;--accink:#141413}
+<style>:root{color-scheme:light dark;--bg:light-dark(#faf6ee,#1b1614);--ink:light-dark(#141413,#f5efe4);--soft:light-dark(#66605a,#b9aea1);--set:light-dark(#d97757,#7a3b29);--setink:light-dark(#141413,#fbf1e6);--setsh:light-dark(#bf694d,#5b2a1c);--stage:light-dark(#bcd1ca,#2c443e);--stageink:light-dark(#141413,#f5f3ec);--line:light-dark(#dcd3c4,#443a34);--field:light-dark(#fff,#2a221e);--acc:#d97757;--accink:#141413;--sun:#f2c977;--blk:#141413;--chalk:#faf6ee}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
-.band{padding:clamp(24px,3.5vw,52px) max(4vw,16px)}
-.in{max-width:1180px;margin:auto}
-h1{font-size:clamp(34px,5vw,52px);line-height:1.05;font-weight:900;margin:0 0 10px;letter-spacing:-.01em}
-h2{font-size:26px;line-height:1.2;font-weight:900;margin:0 0 18px}
-p{margin:0 0 12px;max-width:62ch}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+.band{padding-inline:max(4vw,16px)}
+.in{max-width:1240px;margin:auto}
+h2{font-size:clamp(26px,3vw,36px);line-height:1.15;font-weight:900;margin:0}
+p{margin:0}
+a{color:inherit}
 button,textarea,select,input{font:inherit;color:inherit}
-button{min-height:44px;padding:8px 16px;border:2px solid var(--ink);background:transparent;border-radius:0;font-weight:700;cursor:pointer}
-button:hover:not(:disabled){background:var(--ink);color:var(--bg)}
-button:disabled{opacity:.4;cursor:default}
-button.go{background:var(--acc);border-color:var(--ink);color:var(--accink);box-shadow:0 4px 0 var(--ink)}
-button.go:hover:not(:disabled){background:#e58a6c;color:var(--accink)}
-button.go:active{transform:translateY(4px);box-shadow:none}
-:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button,select{min-height:44px;padding:6px 16px;border:2px solid currentColor;background:transparent;border-radius:0;font-weight:700;cursor:pointer}
+select{padding:0 8px}select option{color:#141413;background:#fff}
+button:hover:not(:disabled){background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.35;cursor:default}
+button.go{background:var(--acc);border-color:var(--blk);color:var(--accink);box-shadow:0 4px 0 var(--ink)}
+button.go:hover:not(:disabled){background:var(--sun);color:var(--accink);border-color:var(--blk)}
+button.go:active:not(:disabled){transform:translateY(4px);box-shadow:none}
+button.ic{width:44px;padding:0;display:grid;place-items:center;flex:none}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 canvas{image-rendering:pixelated;display:block}
-#top{background:var(--stage);color:var(--stageink);position:relative}
-#top .in{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
-#menu-btn{position:absolute;top:14px;right:max(4vw,16px);z-index:20;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 10px;background:var(--field);color:var(--stageink);border:2px solid var(--stageink);box-shadow:3px 3px 0 var(--stageink);font-size:13px;line-height:1}
-#menu-btn:hover:not(:disabled){background:var(--stageink);color:var(--stage)}
-#menu-btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--stageink)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+/* 片场 */
+#top{background:var(--set);color:var(--setink);padding-bottom:clamp(28px,4vw,52px)}
+header{display:flex;align-items:center;gap:8px 26px;padding:16px 0 clamp(14px,2.2vw,30px)}
+h1{margin:0 auto 0 0;line-height:0}
+#logo{height:clamp(34px,4.4vw,52px);width:auto}#logo .sh{fill:var(--setsh)}
+header a{font-weight:700;text-decoration:none;padding:10px 0;border-bottom:3px solid transparent}header a:hover{border-color:currentColor}
+#menu-btn{display:inline-flex;align-items:center;gap:8px;background:var(--blk);color:var(--chalk);border-color:var(--blk)}
+#menu-btn:hover:not(:disabled){background:var(--sun);color:var(--blk);border-color:var(--blk)}
 #menu-tag{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#menu-dot{width:8px;height:8px;background:var(--acc);display:inline-block;flex:none}
-#menu-btn.ready #menu-dot{background:#7d9a5b}
+#menu-dot{width:8px;height:8px;background:var(--acc);flex:none}#menu-btn.ready #menu-dot{background:#9dbb78}
+#hero{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:clamp(24px,4vw,60px);align-items:end}
+/* 监视器 */
+#mon{background:var(--blk);color:var(--chalk);padding:12px 12px 10px;clip-path:polygon(0 8px,4px 8px,4px 4px,8px 4px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 4px) calc(100% - 8px),calc(100% - 4px) calc(100% - 4px),calc(100% - 8px) calc(100% - 4px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 8px),0 calc(100% - 8px))}
+#screen{position:relative;background:var(--stage);aspect-ratio:1;max-height:min(62vh,600px);width:100%;display:grid;place-items:center;overflow:hidden}
+#view{height:100%;aspect-ratio:1;max-width:100%;object-fit:contain;cursor:pointer}
+#rec{position:absolute;left:12px;top:10px;padding:2px 8px;background:var(--blk);color:var(--chalk);font-weight:700;font-size:14px;visibility:hidden}
+#rec::before{content:"";display:inline-block;width:10px;height:10px;background:#e2574c;margin-right:7px;animation:blink 1s steps(2) infinite}
+.rolling #rec{visibility:visible}
+@keyframes blink{50%{opacity:0}}
+#mon button,#mon select{border-color:transparent}
+#mon button:hover:not(:disabled){background:var(--chalk);color:var(--blk)}
+button.ic span,button.ic svg{display:block}
+#ctl{gap:4px;padding-top:8px;flex-wrap:nowrap}
+#play .b,#play.on .a{display:none}#play.on .b{display:block}
+#seek{-webkit-appearance:none;appearance:none;flex:1;height:44px;margin:0 6px;background:linear-gradient(var(--acc) 0 0) 0/var(--p,0%) 8px no-repeat,linear-gradient(#4b4742 0 0) center/100% 8px no-repeat;cursor:pointer}
+#seek::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:24px;background:var(--chalk)}
+#seek::-moz-range-thumb{width:12px;height:24px;background:var(--chalk);border:0;border-radius:0}
+#now{justify-content:space-between;gap:4px 14px;padding:0 6px}
+#name{font-weight:900;font-size:18px;flex:1 1 7em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sws{gap:0;flex-wrap:nowrap}
+#mon .sw{width:32px;min-height:44px;padding:0;background:none}
+.sw i{display:block;width:22px;height:22px;margin:auto;outline:2px solid #6b655d}
+.sw[aria-pressed=true] i{outline:3px solid var(--acc)}
+.sw.t i{background:conic-gradient(#b9b4a8 25%,#fff 0 50%,#b9b4a8 0 75%,#fff 0) 0 0/11px 11px}
+/* 场记板 */
+#say{position:relative;padding-top:190px}
+#spot{position:absolute;right:0;top:0;width:192px;height:192px;fill:var(--sun)}
+#stick{position:absolute;left:0;right:0;top:164px;height:28px;background:var(--blk) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23faf9f5' d='M7 0h8v1h-8zM6 1h8v1h-8zM5 2h8v1h-8zM4 3h8v1h-8zM3 4h8v1h-8zM2 5h8v1h-8zM1 6h8v1h-8zM0 7h8v1h-8z'/%3E%3C/svg%3E") 0 0/56px 28px;transform-origin:0 100%;transform:rotate(-5deg);transition:transform .22s steps(4)}
+#stick.hit{transform:rotate(0);transition:transform .09s steps(2)}
+#pal{position:absolute;right:40px;bottom:28px;width:112px;height:68px;padding:0;border:0;background:none;min-height:0}
+#pal:hover:not(:disabled){background:none}
+#pal canvas{position:absolute;left:50%;bottom:-16px;width:192px;height:192px;margin-left:-96px;pointer-events:none}
+#slate{background:var(--blk);color:var(--chalk);padding:0 18px 12px}
+#slate::before{content:"";display:block;height:28px;margin:0 -18px 10px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23faf9f5' d='M7 0h8v1h-8zM6 1h8v1h-8zM5 2h8v1h-8zM4 3h8v1h-8zM3 4h8v1h-8zM2 5h8v1h-8zM1 6h8v1h-8zM0 7h8v1h-8z'/%3E%3C/svg%3E") 28px 0/56px 28px;transform:scaleX(-1)}
+#mode{display:flex;gap:22px;margin-bottom:8px}
+#slate #mode button{border:0;border-bottom:4px solid transparent;padding:0;min-height:44px;color:#a59d92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#slate #mode button:first-child{flex:none}
+#slate #mode button:hover:not(:disabled){background:none;color:var(--chalk);border-color:#6b655d}
+#slate #mode button[aria-pressed=true]{color:var(--chalk);border-color:var(--acc)}
+#ask{display:block;width:100%;min-height:118px;padding:6px 2px;border:0;border-bottom:2px dashed #6b655d;background:none;resize:none;font-size:clamp(20px,2vw,25px);line-height:1.45;font-weight:700;caret-color:var(--acc)}
+#ask::placeholder{color:#a59d92;opacity:1}#ask:focus{outline:0;border-color:var(--acc)}
+#slate .row{margin-top:14px}
+#slate button.go{font-size:20px;font-weight:900;min-height:52px;padding:6px 26px;box-shadow:0 4px 0 #8e4630}
+#slate button:not(.go):hover:not(:disabled){background:var(--chalk);color:var(--blk);border-color:var(--chalk)}
+#slate button:not(.go):not(.ic){min-height:48px}
+#slate .ic{border-color:transparent}
+#hist{margin-left:auto;display:flex;align-items:center}
+#take{font-weight:900;font-variant-numeric:tabular-nums}
+label.ck{display:flex;gap:8px;align-items:center;min-height:44px;font-weight:700;cursor:pointer}
+label.ck input{width:20px;height:20px;accent-color:var(--acc);margin:0}
+#msg{font-size:15px;font-weight:500;min-height:24px;margin-top:10px}
+.msg-link{min-height:0;padding:0 2px;margin-left:6px;border:0;border-bottom:2px solid currentColor;display:inline;line-height:1.2}
+#idea{display:flex;gap:8px;margin-top:16px;align-items:stretch}
+#chips{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#chips button{border:0;background:light-dark(#e9947a,#93503c);color:var(--setink);font-weight:500;font-size:14px;line-height:1.35;padding:7px 12px;text-align:left}
+#chips button:hover:not(:disabled){background:var(--sun);color:var(--blk)}
+#more{flex:none;width:52px;padding:0;border:0;background:var(--sun);color:var(--blk);display:grid;place-items:center}
+#more:hover:not(:disabled){background:var(--blk);color:var(--chalk)}
+#more svg{transition:transform .3s steps(6)}#more.spin svg{transform:rotate(360deg)}
+/* 胶片 */
+#film{background:var(--blk);color:var(--chalk);padding-block:0 26px}
+#reel{position:relative;margin-inline:calc(-1*max(4vw,16px));padding-block:30px;background:repeating-linear-gradient(90deg,transparent 0 10px,light-dark(#faf6ee,#a4563f) 10px 24px,transparent 24px 34px) 0 9px/100% 12px no-repeat,repeating-linear-gradient(90deg,transparent 0 10px,light-dark(#faf6ee,#a4563f) 10px 24px,transparent 24px 34px) 0 calc(100% - 9px)/100% 12px no-repeat}
+#strip{display:flex;gap:6px;overflow-x:auto;padding:4px max(4vw,16px);scrollbar-width:none}#strip::-webkit-scrollbar{display:none}
+#strip button{flex:none;padding:0;border:0;min-height:0;background:var(--stage);outline-offset:0}
+#strip button.on{outline:4px solid var(--acc)}
+#strip span{display:none}
+#strip canvas{width:92px;height:92px}
+#out{justify-content:space-between;gap:12px 24px}
+#film button:not(.go):hover:not(:disabled),#film select:hover{background:var(--chalk);color:var(--blk)}
+#film #strip button:hover{background:var(--stage)}
+#film .go{box-shadow:0 4px 0 #8e4630}
+#script{display:grid;gap:12px;margin-top:18px}
+#json{width:100%;min-height:260px;padding:12px;border:2px solid #4b4742;background:#1f1e1c;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+/* 片库 */
+#lib{padding-block:clamp(30px,4vw,56px)}
+#libhead{gap:12px;margin-bottom:22px}
+#libhead [role=tablist]{display:flex;gap:26px;margin-right:auto}
+#libhead [role=tab]{border:0;border-bottom:6px solid transparent;padding:0 0 4px;font-size:clamp(24px,2.8vw,34px);font-weight:900;color:var(--soft)}
+#libhead [role=tab]:hover:not(:disabled){background:none;color:var(--ink);border-color:var(--line)}
+#libhead [role=tab][aria-selected=true]{color:var(--ink);border-color:var(--acc)}
+#find{width:190px;min-height:44px;padding:0 12px;border:2px solid var(--ink);background:var(--field);border-radius:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:22px 16px}
+.card{position:relative}
+.card>button:first-child{display:block;width:100%;padding:0;border:0;text-align:left;font-weight:400}
+.card>button:first-child:hover{background:none;color:inherit}
+.card canvas{width:100%;aspect-ratio:1;background:var(--stage)}
+.card>button:first-child:hover canvas{box-shadow:0 0 0 4px var(--acc)}
+.card.now canvas{box-shadow:0 0 0 4px var(--ink)}
+.card b{display:block;margin-top:10px;font-size:16px;line-height:1.35}
+.card .x{position:absolute;right:0;top:0;width:44px;padding:0;border:0;color:var(--blk);background:var(--chalk);font-size:20px}
+#all{display:block;margin:28px auto 0;min-width:220px}
+#empty{padding:40px 0;font-size:20px;font-weight:700}
+#spec{background:var(--stage);color:var(--stageink);padding-block:clamp(26px,3.4vw,46px)}
+#spec .in{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:clamp(20px,5vw,72px);align-items:center}
+#spec svg{width:100%;display:block}
+#spec p{margin-top:12px;max-width:60ch}#spec a{font-weight:700}
+#spec small{font-size:14px}
+@media(max-width:900px){#hero{grid-template-columns:minmax(0,1fr);gap:18px}#say{padding-top:132px}#stick{top:106px}#spot{width:144px;height:144px;top:-6px}#pal{right:28px;width:88px;height:52px}#pal canvas{width:144px;height:144px;margin-left:-72px;bottom:-12px}#screen{max-height:min(52vh,460px)}header nav{display:none}}
+nav{display:flex;gap:24px}
+@media(max-width:600px){header{padding-top:12px}#menu-tag{display:none}#chips{grid-template-columns:minmax(0,1fr)}#chips button:nth-child(n+5){display:none}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}#spec .in{grid-template-columns:minmax(0,1fr)}#libhead [role=tablist]{flex:1 0 100%}#find{width:auto;flex:1}#slate .row button:not(.ic){flex:1 1 auto;padding-inline:12px}#speed{display:none}#out{align-items:stretch}#gif{flex:1}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* API 设置 */
 #api-backdrop{position:fixed;inset:0;z-index:80;background:rgba(20,20,19,.52)}
 #api-drawer{position:fixed;top:0;right:0;bottom:0;z-index:90;width:min(440px,100vw);background:var(--bg);color:var(--ink);border-left:2px solid var(--ink);display:flex;flex-direction:column;overflow:hidden}
 .dr-head{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:2px solid var(--ink);background:var(--stage);color:var(--stageink)}
@@ -76,122 +182,74 @@ canvas{image-rendering:pixelated;display:block}
 .dr-foot button{min-height:40px;padding:6px 14px;font-size:14px}
 .dr-foot #api-clear{margin-left:auto;border-color:var(--line);color:var(--soft)}
 .dr-foot #api-clear:hover:not(:disabled){background:#cf4a3c;border-color:#cf4a3c;color:#fff}
-@media(max-width:760px){#top{padding-top:64px}#menu-tag{display:none}}
-@media(max-width:480px){#top{padding-top:62px}#menu-btn{top:12px}.dr-head{padding:12px 14px}.dr-body{padding:14px 14px 20px}.dr-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dr-efforts{grid-template-columns:repeat(4,minmax(0,1fr))}.dr-foot{padding:12px 14px}.dr-foot button{flex:1 1 auto;padding:6px 10px;white-space:nowrap}.dr-foot #api-clear{margin-left:0}}
-#view{width:100%;aspect-ratio:1;max-height:70vh;object-fit:contain;cursor:pointer}
-#view.solid{outline:2px solid var(--ink)}
-textarea{width:100%;min-height:104px;padding:12px 14px;border:2px solid var(--stageink);background:var(--field);resize:vertical;border-radius:0;font-size:18px;line-height:1.5}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.chips{margin:14px 0 0;gap:8px}
-.chips button{font-weight:500;font-size:14px;padding:6px 12px;border-width:1px}
-.chips #more{font-weight:700;border-width:2px}
-#msg{min-height:26px;margin:12px 0 0;font-size:15px}
-.msg-link{min-height:0;padding:0 2px;margin-left:6px;border:0;border-bottom:2px solid currentColor;background:none;color:inherit;font-weight:700;font-size:inherit;line-height:1.2;display:inline;vertical-align:baseline}
-.msg-link:hover:not(:disabled){background:var(--stageink);color:var(--stage)}
-label.ck{display:flex;gap:8px;align-items:center;min-height:44px;font-size:15px;cursor:pointer}
-label.ck input{width:20px;height:20px;accent-color:var(--acc)}
-#bar{padding-block:18px 10px}
-#bar .row+.row{margin-top:12px}
-#name{font-weight:900;font-size:20px;margin-right:auto}
-.sw{width:44px;padding:0;border-width:2px;position:relative}
-.sw[aria-pressed=true]::after{content:"";position:absolute;inset:auto 6px -9px;height:4px;background:var(--acc)}
-.sw.t{background:conic-gradient(#d1cfc5 25%,#fff 0 50%,#d1cfc5 0 75%,#fff 0) 0 0/14px 14px}
-#strip{display:flex;gap:6px;overflow-x:auto;padding:14px 2px 12px}
-#strip button{flex:none;padding:0;border:2px solid var(--line);min-height:0;background:var(--stage);line-height:1}
-#strip button span{display:block;font-size:13px;padding:4px 0;background:var(--bg);color:var(--soft);font-weight:500;font-variant-numeric:tabular-nums}
-#strip button.on{border-color:var(--acc)}
-#strip canvas{width:76px;height:76px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
-.card{position:relative}
-.card>button:first-child{display:block;width:100%;padding:0;border:0;text-align:left;background:none;color:inherit}
-.card>button:first-child:hover{background:none;color:inherit}
-.card canvas{width:100%;aspect-ratio:1;background:var(--stage)}
-.card b{display:block;margin-top:8px;font-size:15px;line-height:1.35}
-.card small{display:block;color:var(--soft);font-size:13px;font-weight:400;line-height:1.45}
-.card .x{position:absolute;right:0;top:0;width:44px;padding:0;border:0;background:none;color:var(--stageink);font-size:20px}
-.tabs{margin-bottom:18px}
-.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
-#spec{background:var(--acc);color:#141413}
-#spec .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,4vw,56px);align-items:center}
-#spec svg{width:100%;height:auto;display:block}
-#spec dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 18px}
-#spec dt{font-weight:900}#spec dd{margin:0}
-#spec a{color:inherit;font-weight:700}
-details{margin-top:12px}summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
-#json{font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;min-height:220px;border-color:var(--line);background:var(--bg)}
-.note{font-size:14px;color:var(--soft)}
-@media(max-width:760px){#top .in,#spec .in{grid-template-columns:minmax(0,1fr)}#view{max-height:46vh}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.dr-head{padding:12px 14px}.dr-body{padding:14px 14px 20px}.dr-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dr-efforts{grid-template-columns:repeat(4,minmax(0,1fr))}.dr-foot{padding:12px 14px}.dr-foot button{flex:1 1 auto;padding:6px 10px;white-space:nowrap}.dr-foot #api-clear{margin-left:0}}
+
 </style>
 </head>
 <body>
-<section id="top" class="band">
-<button id="menu-btn" hidden aria-label="打开 API 密钥菜单" aria-haspopup="dialog" aria-controls="api-drawer" title="配置自己的 API Key">
-  <svg viewBox="0 0 12 12" width="18" height="18" shape-rendering="crispEdges" aria-hidden="true">
-    <path fill="currentColor" d="M1 2h10v2H1zM1 5h10v2H1zM1 8h10v2H1z"/>
-  </svg>
-  <span id="menu-tag">API 密钥</span>
-  <i id="menu-dot" aria-hidden="true"></i>
-</button>
-<div class="in">
-  <canvas id="view" width="960" height="960" role="img" aria-label="Clawd 动画舞台，点击播放或暂停"></canvas>
-  <div>
-    <h1>Clawd 片场</h1>
-    <p id="lead">说一句话，Clawd 就演给你看。动作、造型、道具、小剧情都行。<a href="kit.html" style="color:inherit;font-weight:700">看看素材库</a></p>
-    <textarea id="ask" maxlength="600" aria-label="描述你想要的 Clawd 动画" placeholder="例如：Clawd 骑着扫把送信，信掉了，赶紧俯冲去捡"></textarea>
-    <div class="row" style="margin-top:12px">
-      <button id="make" class="go">生成</button>
-      <button id="edit">在这个基础上改</button>
-      <button id="stop" hidden>停止</button>
-      <label class="ck"><input type="checkbox" id="deep">精细（排两遍，更慢）</label>
+<section id="top" class="band"><div class="in">
+<header>
+  <h1 aria-label="Clawd 片场"><svg id="logo" viewBox="0 0 63 13" shape-rendering="crispEdges" aria-hidden="true"><path class="sh" transform="translate(1 1)" d="M1 0h4v1h-4zM0 1h2v1h-2zM4 1h2v1h-2zM0 2h2v1h-2zM0 3h2v1h-2zM0 4h2v1h-2zM0 5h2v1h-2zM0 6h2v1h-2zM0 7h2v1h-2zM0 8h2v1h-2zM0 9h2v1h-2zM0 10h2v1h-2zM4 10h2v1h-2zM1 11h4v1h-4zM7 0h2v1h-2zM7 1h2v1h-2zM7 2h2v1h-2zM7 3h2v1h-2zM7 4h2v1h-2zM7 5h2v1h-2zM7 6h2v1h-2zM7 7h2v1h-2zM7 8h2v1h-2zM7 9h2v1h-2zM7 10h2v1h-2zM7 11h2v1h-2zM11 4h4v1h-4zM14 5h2v1h-2zM14 6h2v1h-2zM11 7h5v1h-5zM10 8h2v1h-2zM14 8h2v1h-2zM10 9h2v1h-2zM14 9h2v1h-2zM10 10h2v1h-2zM14 10h2v1h-2zM11 11h5v1h-5zM17 4h2v1h-2zM23 4h2v1h-2zM17 5h2v1h-2zM23 5h2v1h-2zM17 6h2v1h-2zM20 6h2v1h-2zM23 6h2v1h-2zM17 7h2v1h-2zM20 7h2v1h-2zM23 7h2v1h-2zM17 8h2v1h-2zM20 8h2v1h-2zM23 8h2v1h-2zM17 9h2v1h-2zM20 9h2v1h-2zM23 9h2v1h-2zM17 10h8v1h-8zM18 11h2v1h-2zM22 11h2v1h-2zM30 0h2v1h-2zM30 1h2v1h-2zM30 2h2v1h-2zM30 3h2v1h-2zM27 4h5v1h-5zM26 5h2v1h-2zM30 5h2v1h-2zM26 6h2v1h-2zM30 6h2v1h-2zM26 7h2v1h-2zM30 7h2v1h-2zM26 8h2v1h-2zM30 8h2v1h-2zM26 9h2v1h-2zM30 9h2v1h-2zM26 10h2v1h-2zM30 10h2v1h-2zM27 11h5v1h-5zM38 0h2v1h-2zM43 0h2v1h-2zM38 1h2v1h-2zM43 1h2v1h-2zM38 2h2v1h-2zM43 2h2v1h-2zM38 3h2v1h-2zM43 3h2v1h-2zM38 4h10v1h-10zM38 5h10v1h-10zM38 6h2v1h-2zM38 7h8v1h-8zM38 8h8v1h-8zM38 9h2v1h-2zM44 9h2v1h-2zM37 10h2v1h-2zM44 10h2v1h-2zM36 11h2v1h-2zM44 11h2v1h-2zM52 0h2v1h-2zM55 0h7v1h-7zM52 1h2v1h-2zM59 1h2v1h-2zM52 2h2v1h-2zM58 2h2v1h-2zM50 3h6v1h-6zM57 3h2v1h-2zM50 4h6v1h-6zM57 4h5v1h-5zM52 5h2v1h-2zM55 5h7v1h-7zM52 6h2v1h-2zM56 6h2v1h-2zM59 6h1v1h-1zM61 6h1v1h-1zM52 7h2v1h-2zM55 7h2v1h-2zM58 7h2v1h-2zM61 7h1v1h-1zM52 8h4v1h-4zM57 8h2v1h-2zM60 8h2v1h-2zM52 9h3v1h-3zM56 9h2v1h-2zM60 9h2v1h-2zM50 10h4v1h-4zM55 10h2v1h-2zM59 10h2v1h-2zM50 11h2v1h-2zM55 11h1v1h-1zM58 11h3v1h-3z"/><path d="M1 0h4v1h-4zM0 1h2v1h-2zM4 1h2v1h-2zM0 2h2v1h-2zM0 3h2v1h-2zM0 4h2v1h-2zM0 5h2v1h-2zM0 6h2v1h-2zM0 7h2v1h-2zM0 8h2v1h-2zM0 9h2v1h-2zM0 10h2v1h-2zM4 10h2v1h-2zM1 11h4v1h-4zM7 0h2v1h-2zM7 1h2v1h-2zM7 2h2v1h-2zM7 3h2v1h-2zM7 4h2v1h-2zM7 5h2v1h-2zM7 6h2v1h-2zM7 7h2v1h-2zM7 8h2v1h-2zM7 9h2v1h-2zM7 10h2v1h-2zM7 11h2v1h-2zM11 4h4v1h-4zM14 5h2v1h-2zM14 6h2v1h-2zM11 7h5v1h-5zM10 8h2v1h-2zM14 8h2v1h-2zM10 9h2v1h-2zM14 9h2v1h-2zM10 10h2v1h-2zM14 10h2v1h-2zM11 11h5v1h-5zM17 4h2v1h-2zM23 4h2v1h-2zM17 5h2v1h-2zM23 5h2v1h-2zM17 6h2v1h-2zM20 6h2v1h-2zM23 6h2v1h-2zM17 7h2v1h-2zM20 7h2v1h-2zM23 7h2v1h-2zM17 8h2v1h-2zM20 8h2v1h-2zM23 8h2v1h-2zM17 9h2v1h-2zM20 9h2v1h-2zM23 9h2v1h-2zM17 10h8v1h-8zM18 11h2v1h-2zM22 11h2v1h-2zM30 0h2v1h-2zM30 1h2v1h-2zM30 2h2v1h-2zM30 3h2v1h-2zM27 4h5v1h-5zM26 5h2v1h-2zM30 5h2v1h-2zM26 6h2v1h-2zM30 6h2v1h-2zM26 7h2v1h-2zM30 7h2v1h-2zM26 8h2v1h-2zM30 8h2v1h-2zM26 9h2v1h-2zM30 9h2v1h-2zM26 10h2v1h-2zM30 10h2v1h-2zM27 11h5v1h-5zM38 0h2v1h-2zM43 0h2v1h-2zM38 1h2v1h-2zM43 1h2v1h-2zM38 2h2v1h-2zM43 2h2v1h-2zM38 3h2v1h-2zM43 3h2v1h-2zM38 4h10v1h-10zM38 5h10v1h-10zM38 6h2v1h-2zM38 7h8v1h-8zM38 8h8v1h-8zM38 9h2v1h-2zM44 9h2v1h-2zM37 10h2v1h-2zM44 10h2v1h-2zM36 11h2v1h-2zM44 11h2v1h-2zM52 0h2v1h-2zM55 0h7v1h-7zM52 1h2v1h-2zM59 1h2v1h-2zM52 2h2v1h-2zM58 2h2v1h-2zM50 3h6v1h-6zM57 3h2v1h-2zM50 4h6v1h-6zM57 4h5v1h-5zM52 5h2v1h-2zM55 5h7v1h-7zM52 6h2v1h-2zM56 6h2v1h-2zM59 6h1v1h-1zM61 6h1v1h-1zM52 7h2v1h-2zM55 7h2v1h-2zM58 7h2v1h-2zM61 7h1v1h-1zM52 8h4v1h-4zM57 8h2v1h-2zM60 8h2v1h-2zM52 9h3v1h-3zM56 9h2v1h-2zM60 9h2v1h-2zM50 10h4v1h-4zM55 10h2v1h-2zM59 10h2v1h-2zM50 11h2v1h-2zM55 11h1v1h-1zM58 11h3v1h-3z" fill="currentColor"/></svg></h1>
+  <nav><a href="#lib">片库</a><a href="kit.html">道具间</a><a href="explain.html">幕后</a></nav>
+  <button id="menu-btn" hidden aria-label="打开 API 密钥菜单" aria-haspopup="dialog" aria-controls="api-drawer"><span aria-hidden="true">☰</span><span id="menu-tag">API 密钥</span><i id="menu-dot" aria-hidden="true"></i></button>
+</header>
+<div id="hero">
+  <div id="mon">
+    <div id="screen"><canvas id="view" width="960" height="960" role="img" aria-label="Clawd 动画舞台，点击播放或暂停"></canvas><span id="rec">开拍</span></div>
+    <div class="row" id="ctl">
+      <button id="prev" class="ic" aria-label="上一帧"><svg viewBox="0 0 12 12" width="20" height="20" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M1 1h2v10h-2zM9 1h2v10h-2zM7 2h2v8h-2zM5 4h2v4h-2z"/></svg></button><button id="play" class="ic" aria-label="播放"><span class="a"><svg viewBox="0 0 12 12" width="20" height="20" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M2 0h2v12h-2zM4 1h2v10h-2zM6 3h2v6h-2zM8 5h2v2h-2z"/></svg></span><span class="b"><svg viewBox="0 0 12 12" width="20" height="20" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M2 1h3v10h-3zM7 1h3v10h-3z"/></svg></span></button><button id="next" class="ic" aria-label="下一帧"><svg viewBox="0 0 12 12" width="20" height="20" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M9 1h2v10h-2zM1 1h2v10h-2zM3 2h2v8h-2zM5 4h2v4h-2z"/></svg></button>
+      <input id="seek" type="range" min="0" value="0" aria-label="播放位置">
+      <select id="speed" aria-label="播放速度"><option value="1">1×</option><option value=".5">0.5×</option><option value=".25">0.25×</option><option value="2">2×</option></select>
     </div>
-    <p id="msg" role="status" aria-live="polite"></p>
-    <div class="row chips" id="chips"></div>
+    <div class="row" id="now"><span id="name"></span><span class="row" id="sws" role="group" aria-label="背景颜色"></span></div>
   </div>
+  <div id="say">
+    <svg id="spot" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true"><path d="M8 0h8v1h-8zM6 1h12v1h-12zM4 2h16v1h-16zM3 3h18v1h-18zM2 4h20v1h-20zM2 5h20v1h-20zM1 6h22v1h-22zM1 7h22v1h-22zM0 8h24v1h-24zM0 9h24v1h-24zM0 10h24v1h-24zM0 11h24v1h-24zM0 12h24v1h-24zM0 13h24v1h-24zM0 14h24v1h-24zM0 15h24v1h-24zM1 16h22v1h-22zM1 17h22v1h-22zM2 18h20v1h-20zM2 19h20v1h-20zM3 20h18v1h-18zM4 21h16v1h-16zM6 22h12v1h-12zM8 23h8v1h-8z"/></svg>
+    <div id="stick"><button id="pal" aria-label="戳一下 Clawd"><canvas width="48" height="48"></canvas></button></div>
+    <div id="slate">
+      <div id="mode" role="group" aria-label="拍新的还是改当前这部"><button id="mnew" aria-pressed="true">拍新的</button><button id="medit" aria-pressed="false">改《<span id="mname"></span>》</button></div>
+      <textarea id="ask" maxlength="600" aria-label="描述你想要的 Clawd 动画"></textarea>
+      <div class="row">
+        <button id="make" class="go">开拍！</button><button id="stop" hidden>停</button><button id="look" hidden>让它自己挑毛病</button>
+        <label class="ck"><input type="checkbox" id="deep">拍完自查，不行就重拍</label>
+        <span id="hist" hidden><button id="undo" class="ic" aria-label="上一版"><svg viewBox="0 0 12 12" width="20" height="20" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M7 0h2v3h-2zM5 2h2v3h-2zM3 4h2v4h-2zM5 7h2v3h-2zM7 9h2v3h-2z"/></svg></button><span id="take" aria-label="版本"></span><button id="redo" class="ic" aria-label="下一版"><svg viewBox="0 0 12 12" width="20" height="20" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M3 0h2v3h-2zM5 2h2v3h-2zM7 4h2v4h-2zM5 7h2v3h-2zM3 9h2v3h-2z"/></svg></button></span>
+      </div>
+      <p id="msg" role="status" aria-live="polite"></p>
+    </div>
+    <div id="idea"><div id="chips" aria-label="灵感"></div><button id="more" aria-label="换一批灵感" title="换一批"><svg viewBox="0 0 13 12" width="26" height="24" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h5v1h-5zM11 0h2v1h-2zM2 1h9v1h-9zM12 1h1v1h-1zM1 2h4v1h-4zM8 2h5v1h-5zM1 3h2v1h-2zM9 3h4v1h-4zM0 4h2v1h-2zM8 4h5v1h-5zM0 5h2v1h-2zM0 6h2v1h-2zM0 7h2v1h-2zM11 7h2v1h-2zM1 8h2v1h-2zM11 8h2v1h-2zM1 9h4v1h-4zM9 9h3v1h-3zM2 10h9v1h-9zM4 11h5v1h-5z"/></svg></button></div>
+  </div>
+</div>
 </div></section>
 
-<section id="bar" class="band"><div class="in">
-  <div class="row">
-    <span id="name"></span>
-    <button id="undo" aria-label="上一版">上一版</button><button id="redo" aria-label="下一版">下一版</button>
-    <button id="look" hidden>看图精修</button>
+<section id="film" class="band">
+  <div id="reel"><div id="strip" aria-label="逐帧"></div></div>
+  <div class="in">
+    <div class="row" id="out">
+      <div class="row"><button id="gif" class="go">带走 GIF</button><select id="size" aria-label="GIF 尺寸"><option value="10">480 px</option><option value="5">240 px</option><option value="16">768 px</option><option value="20">960 px</option></select></div>
+      <div class="row"><button id="png">PNG</button><button id="svg">SVG</button><button id="sheet">精灵图</button><button id="open" aria-expanded="false" aria-controls="script">剧本</button></div>
+    </div>
+    <div id="script" hidden>
+      <textarea id="json" spellcheck="false" aria-label="动画剧本 JSON"></textarea>
+      <div class="row"><button id="apply">照这个演</button><button id="copy">复制</button></div>
+    </div>
   </div>
-  <div class="row">
-    <button id="play">暂停</button>
-    <button id="prev" aria-label="上一帧">◀ 帧</button><button id="next" aria-label="下一帧">帧 ▶</button>
-    <select id="speed" aria-label="播放速度" style="min-height:44px;background:var(--bg);border:2px solid var(--ink);padding:0 8px"><option value="1">1×</option><option value=".5">0.5×</option><option value=".25">0.25×</option><option value="2">2×</option></select>
-    <span class="row" id="sws" role="group" aria-label="背景颜色" style="gap:6px"></span>
-  </div>
-  <div id="strip" aria-label="逐帧"></div>
-  <div class="row">
-    <button id="gif" class="go">下载 GIF</button>
-    <select id="size" aria-label="GIF 尺寸" style="min-height:44px;background:var(--bg);border:2px solid var(--ink);padding:0 8px"><option value="10">480 px</option><option value="5">240 px</option><option value="16">768 px</option><option value="20">960 px</option></select>
-    <button id="png">这一帧 PNG</button><button id="svg">这一帧 SVG</button><button id="sheet">精灵图</button>
-  </div>
-  <details><summary>剧本（可以手改）</summary>
-    <textarea id="json" spellcheck="false" aria-label="动画剧本 JSON"></textarea>
-    <div class="row" style="margin-top:10px"><button id="apply">应用修改</button><button id="copy">复制剧本</button></div>
-  </details>
-</div></section>
+</section>
 
-<section class="band"><div class="in">
-  <div class="row tabs" role="tablist"><button role="tab" id="t1" aria-selected="true">示例</button><button role="tab" id="t2" aria-selected="false">我的作品</button></div>
-  <p id="empty" class="note" hidden>还没有作品。生成的动画会自动存到这里，只有你能看到。</p>
+<section id="lib" class="band"><div class="in">
+  <div class="row" id="libhead"><div role="tablist"><button role="tab" id="t1" aria-selected="true">片库</button><button role="tab" id="t2" aria-selected="false">我的作品</button></div>
+  <input id="find" type="search" placeholder="找一部" aria-label="搜索作品"><button id="dice">随便放一部</button></div>
+  <p id="empty" hidden></p>
   <div class="grid" id="list"></div>
+  <button id="all" hidden></button>
 </div></section>
 
 <section id="spec" class="band"><div class="in">
   <svg id="fig" viewBox="-3 -5 33 25" aria-label="Clawd 官方比例图"></svg>
   <div>
-    <h2>骨架量自官方 GIF</h2>
-    <dl>
-      <dt>比例</dt><dd>含手臂 24×16 格，身体 16×12，眼睛 2×2，四条腿各 2 格宽。</dd>
-      <dt>颜色</dt><dd>主色 #D97757，侧面阴影 #BF694D，眼睛纯黑。</dd>
-      <dt>脸</dt><dd>只有两只眼睛，没有嘴。情绪靠眼形、姿势和节奏。</dd>
-      <dt>节奏</dt><dd>每秒 12 帧。先蹲一下，快速弹出，在关键姿势停住，停住时只眨眼。身体从不压扁或拉宽。</dd>
-      <dt>立体感</dt><dd>转身时露出 3 格宽的深色侧面，其余全是平涂。</dd>
-    </dl>
-    <p style="margin-top:18px">官方原件：<a href="https://claude.ai/images/clawd/core/Clawd-Waving.gif">挥手</a>、<a href="https://claude.ai/images/clawd/core/Clawd-Jumping.gif">跳跃</a>、<a href="https://claude.ai/images/clawd/core/Clawd-JumpingHappy.gif">开心跳</a>、<a href="https://claude.ai/images/clawd/core/Clawd-Lurking.gif">探头</a>、<a href="https://claude.ai/images/spotlights/claude-code-celebration/Clawd-Dancing.gif">跳舞</a>、<a href="https://claude.ai/images/clawd/persona/Clawd-RacingCar.gif">赛车</a>、<a href="https://claude.ai/images/clawd.svg">矢量图</a>。</p>
-    <p style="font-size:14px">非官方同人工具。Clawd 形象归 Anthropic 所有，公开或商用前请先确认授权。</p>
+    <h2>每一格，都照着官方量的</h2>
+    <p>官方原件：<a href="https://claude.ai/images/clawd/core/Clawd-Waving.gif">挥手</a>、<a href="https://claude.ai/images/clawd/core/Clawd-Jumping.gif">跳跃</a>、<a href="https://claude.ai/images/clawd/core/Clawd-JumpingHappy.gif">开心跳</a>、<a href="https://claude.ai/images/clawd/core/Clawd-Lurking.gif">探头</a>、<a href="https://claude.ai/images/spotlights/claude-code-celebration/Clawd-Dancing.gif">跳舞</a>、<a href="https://claude.ai/images/clawd/persona/Clawd-RacingCar.gif">赛车</a></p>
+    <p><a href="kit.html">道具间</a>　<a href="explain.html">幕后</a></p>
+    <p><small>非官方同人工具。Clawd 形象归 Anthropic 所有，公开或商用前请先确认授权。</small></p>
   </div>
 </div></section>
 <div id="api-backdrop" hidden></div>
@@ -228,7 +286,6 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:700;min-height:44px;d
     <div class="dr-field">
       <label>思考等级（Reasoning Effort）</label>
       <div id="api-efforts" class="dr-efforts" role="group" aria-label="思考等级"></div>
-      <span class="note" style="font-size:12px">默认跟随模型；低/中更快更省钱，高/极高/最大适合复杂自定义像素道具与精细编排。</span>
     </div>
     <details id="api-adv" class="dr-adv">
       <summary>高级选项（接口地址 / 协议 / 视觉 / 缓存方式）</summary>
@@ -242,15 +299,14 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:700;min-height:44px;d
           <select id="api-kind"><option value="openai">OpenAI 兼容（/chat/completions）</option><option value="anthropic">Anthropic Messages（/v1/messages）</option></select>
         </div>
         <div class="dr-field">
-          <label for="api-deep-model">精细模式模型（可选，留空同主模型）</label>
+          <label for="api-deep-model">重拍时用的模型（可留空）</label>
           <input id="api-deep-model" type="text" spellcheck="false" placeholder="例如 deepseek-v4-pro">
         </div>
-        <label class="ck" style="min-height:32px;font-size:14px"><input type="checkbox" id="api-vision" checked>启用看图精修（需模型支持多模态视觉）</label>
+        <label class="ck" style="min-height:32px;font-size:14px"><input type="checkbox" id="api-vision" checked>模型能看图（用来“让它自己挑毛病”）</label>
         <label class="ck" style="min-height:32px;font-size:14px"><input type="checkbox" id="api-session">仅本次会话保存（关闭标签页后自动清除）</label>
       </div>
     </details>
     <p id="api-status" class="dr-status" role="status" aria-live="polite"></p>
-    <p class="note" style="font-size:12px;margin:0">不填密钥也可以免费浏览示例、手改剧本、按关键词拼装和导出 GIF。<a href="explain.html" style="color:inherit;font-weight:700">查看原理图解</a>　<a href="kit.html" style="color:inherit;font-weight:700">素材库</a></p>
   </div>
   <div class="dr-foot">
     <button id="api-save" class="go" type="button">保存并使用</button>
@@ -258,5 +314,5 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:700;min-height:44px;d
     <button id="api-clear" type="button">清除密钥</button>
   </div>
 </aside>
-<script src="local.js"></script><script src="props.js"></script><script src="cast.js"></script><script src="kit.js"></script><script src="engine.js"></script><script src="shows.js"></script><script src="presets.js"></script><script src="works.js"></script><script src="life.js"></script><script src="brain.js"></script><script src="ideas.js"></script><script src="theater.js"></script><script src="app.js"></script>
+<script src="local.js"></script><script src="props.js"></script><script src="cast.js"></script><script src="kit.js"></script><script src="engine.js"></script><script src="shows.js"></script><script src="presets.js"></script><script src="works.js"></script><script src="life.js"></script><script src="brain.js"></script><script src="ideas.js"></script><script src="theater.js"></script><script src="pal.js"></script><script src="app.js"></script>
 </body></html>
