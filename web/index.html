@@ -58,6 +58,12 @@ canvas{image-rendering:pixelated;display:block}
 .dr-key-row button{min-height:40px;padding:0 12px;font-size:13px;flex:none}
 .dr-chips{display:flex;flex-wrap:wrap;gap:6px}
 .dr-chips button{min-height:28px;padding:3px 8px;font-size:12px;font-weight:500;border-width:1px}
+.dr-chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+.dr-efforts{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.dr-efforts button{min-height:34px;padding:4px 2px;font-size:12px;border-width:2px}
+.dr-efforts button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.dr-link-btn{min-height:0;padding:0;border:0;background:none;font-size:12px;font-weight:500;color:var(--soft);text-decoration:underline;text-underline-offset:2px}
+.dr-link-btn:hover:not(:disabled){background:none;color:var(--ink)}
 .dr-oauth{padding:10px 12px;border:2px dashed var(--ink);display:flex;flex-direction:column;gap:8px}
 .dr-oauth button{min-height:40px;font-size:14px}
 .dr-status{font-size:13px;min-height:20px;margin:0;line-height:1.5}
@@ -71,7 +77,7 @@ canvas{image-rendering:pixelated;display:block}
 .dr-foot #api-clear{margin-left:auto;border-color:var(--line);color:var(--soft)}
 .dr-foot #api-clear:hover:not(:disabled){background:#cf4a3c;border-color:#cf4a3c;color:#fff}
 @media(max-width:760px){#top{padding-top:64px}#menu-tag{display:none}}
-@media(max-width:480px){#top{padding-top:62px}#menu-btn{top:12px}.dr-head{padding:12px 14px}.dr-body{padding:14px 14px 20px}.dr-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dr-foot{padding:12px 14px}.dr-foot button{flex:1 1 auto;padding:6px 10px;white-space:nowrap}.dr-foot #api-clear{margin-left:0}}
+@media(max-width:480px){#top{padding-top:62px}#menu-btn{top:12px}.dr-head{padding:12px 14px}.dr-body{padding:14px 14px 20px}.dr-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dr-efforts{grid-template-columns:repeat(4,minmax(0,1fr))}.dr-foot{padding:12px 14px}.dr-foot button{flex:1 1 auto;padding:6px 10px;white-space:nowrap}.dr-foot #api-clear{margin-left:0}}
 #view{width:100%;aspect-ratio:1;max-height:70vh;object-fit:contain;cursor:pointer}
 #view.solid{outline:2px solid var(--ink)}
 textarea{width:100%;min-height:104px;padding:12px 14px;border:2px solid var(--stageink);background:var(--field);resize:vertical;border-radius:0;font-size:18px;line-height:1.5}
@@ -213,10 +219,15 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:700;min-height:44px;d
       </div>
     </div>
     <div class="dr-field">
-      <label for="api-model">模型名称</label>
+      <label for="api-model">模型名称 <button id="api-sync-models" class="dr-link-btn" type="button" hidden>同步最新在线模型</button></label>
       <input id="api-model" type="text" list="api-model-list" spellcheck="false" placeholder="例如 deepseek-flash">
       <datalist id="api-model-list"></datalist>
       <div id="api-model-chips" class="dr-chips"></div>
+    </div>
+    <div class="dr-field">
+      <label>思考等级（Reasoning Effort）</label>
+      <div id="api-efforts" class="dr-efforts" role="group" aria-label="思考等级"></div>
+      <span class="note" style="font-size:12px">默认跟随模型；低/中更快更省钱，高/极高/最大适合复杂自定义像素道具与精细编排。</span>
     </div>
     <details id="api-adv" class="dr-adv">
       <summary>高级选项（接口地址 / 协议 / 视觉 / 缓存方式）</summary>

@@ -256,3 +256,52 @@ test('静态内置作品 web/works.js 与 works/ 目录同步且全部体检通�
     assert.deepEqual([...c.warn, ...c.life], [], w.script.title);
   }
 });
+
+test('BYOK 思考等级（effort）按各服务商协议正确透传，且连接测试不带思考参数', async () => {
+  const seen = [];
+  const sseOk = 'data: ' + JSON.stringify({ choices: [{ delta: { reasoning: 'thinking...' } }] }) + '\n\n'
+    + 'data: ' + JSON.stringify({ choices: [{ delta: { content: GOOD } }] }) + '\n\n'
+    + 'data: ' + JSON.stringify({ choices: [{ delta: {}, finish_reason: 'stop' }] }) + '\n\ndata: [DONE]\n\n';
+  const antOk = 'data: ' + JSON.stringify({ type: 'content_block_delta', delta: { type: 'text_delta', text: GOOD } }) + '\n\n'
+    + 'data: ' + JSON.stringify({ type: 'message_delta', delta: { stop_reason: 'end_turn' } }) + '\n\n';
+  const mockFetch = async (url, init = {}) => {
+    if (String(url).includes('/api/status')) return new Response('{}', { status: 404 });
+    const body = JSON.parse(init.body);
+    seen.push({ url: String(url), body });
+    const text = String(url).includes('/messages') ? antOk : sseOk;
+    if (!body.stream) return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { 'content-type': 'application/json' } });
+    const enc = new TextEncoder();
+    const stream = new ReadableStream({ start(c) { c.enqueue(enc.encode(text)); c.close(); } });
+    return new Response(stream, { status: 200, headers: { 'content-type': 'text/event-stream' } });
+  };
+  const { window: win } = loadLocal({ fetch: mockFetch });
+
+  // 1. OpenRouter: reasoning.effort + 流式 delta.reasoning 触发 thinking 回调
+  let sawThinking = false;
+  win.ClawdBYOK.saveProfile({ id: 'openrouter', kind: 'openai', base: 'https://openrouter.ai/api/v1', model: 'deepseek/deepseek-v4.1-flash-1214', effort: 'high', key: 'sk-or', vision: true }, false);
+  await (await win.claude.use('sample')).json('送花', { onText: e => { if (e.thinking) sawThinking = true; } });
+  assert.equal(sawThinking, true);
+  assert.deepEqual(seen.at(-1).body.reasoning, { effort: 'high' });
+
+  // OpenRouter: effort = none -> reasoning.enabled = false
+  win.ClawdBYOK.saveProfile({ id: 'openrouter', kind: 'openai', base: 'https://openrouter.ai/api/v1', model: 'anthropic/claude-sonnet-5.6', effort: 'none', key: 'sk-or', vision: true }, false);
+  await (await win.claude.use('sample')).json('送花');
+  assert.deepEqual(seen.at(-1).body.reasoning, { enabled: false });
+
+  // 2. DeepSeek: thinking + reasoning_effort
+  win.ClawdBYOK.saveProfile({ id: 'deepseek', kind: 'openai', base: 'https://api.deepseek.com/v1', model: 'deepseek-flash', effort: 'max', key: 'sk-ds', vision: true }, false);
+  await (await win.claude.use('sample')).json('送花');
+  assert.deepEqual(seen.at(-1).body.thinking, { type: 'enabled' });
+  assert.equal(seen.at(-1).body.reasoning_effort, 'max');
+
+  // 3. Anthropic 5.x: adaptive thinking + output_config.effort
+  win.ClawdBYOK.saveProfile({ id: 'anthropic', kind: 'anthropic', base: 'https://api.anthropic.com', model: 'claude-sonnet-5-6', effort: 'high', key: 'sk-ant', vision: true }, false);
+  await (await win.claude.use('sample')).json('送花');
+  assert.deepEqual(seen.at(-1).body.thinking, { type: 'adaptive' });
+  assert.deepEqual(seen.at(-1).body.output_config, { effort: 'high' });
+
+  // 4. testConnection 不附加思考参数（避免测试连接超时）
+  await win.ClawdBYOK.testConnection({ id: 'openrouter', kind: 'openai', base: 'https://openrouter.ai/api/v1', model: 'anthropic/claude-opus-5.6', effort: 'max', key: 'sk-or' });
+  assert.equal(seen.at(-1).body.reasoning, undefined);
+  assert.equal(seen.at(-1).body.reasoning_effort, undefined);
+});

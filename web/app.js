@@ -245,25 +245,41 @@ if (window.ClawdBYOK) {
   const btn = $('menu-btn'), dr = $('api-drawer'), bd = $('api-backdrop');
   let curPid = (B.activeConfig() || B.getStore()).active || (B.activeConfig() ? B.activeConfig().id : 'deepseek');
   if (!B.PRESETS.some(p => p.id === curPid)) curPid = 'deepseek';
+  let curEffort = '';
   btn.hidden = false;
 
   const setStatus = (msg, cls) => { const el = $('api-status'); el.textContent = msg || ''; el.className = 'dr-status' + (cls ? ' ' + cls : ''); };
+  const effortLabel = id => (B.EFFORTS.find(e => e.id === id) || B.EFFORTS[0]).label;
   const readForm = () => ({
     id: curPid,
     kind: $('api-kind').value,
     base: $('api-base').value.trim(),
     model: $('api-model').value.trim(),
     deepModel: $('api-deep-model').value.trim(),
+    effort: curEffort,
     key: $('api-key').value.trim(),
     vision: $('api-vision').checked,
   });
+
+  function renderEfforts() {
+    $('api-efforts').replaceChildren(...B.EFFORTS.map(e => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = e.label;
+      b.setAttribute('aria-pressed', e.id === curEffort);
+      b.onclick = () => { curEffort = e.id; renderEfforts(); };
+      return b;
+    }));
+  }
 
   function updateBadge() {
     const active = B.activeConfig(), srv = B.getServer();
     if (active) {
       btn.classList.add('ready');
-      $('menu-tag').textContent = active.model || B.presetOf(active.id).name;
-      btn.title = `浏览器直连：${B.presetOf(active.id).name} / ${active.model}`;
+      const shortModel = (active.model || B.presetOf(active.id).name).split('/').pop();
+      $('menu-tag').textContent = shortModel;
+      const ef = active.effort ? ` · 思考:${effortLabel(active.effort)}` : '';
+      btn.title = `浏览器直连：${B.presetOf(active.id).name} / ${active.model}${ef}`;
       $('api-mode').textContent = '浏览器直连';
     } else if (srv && srv.ready) {
       btn.classList.add('ready');
@@ -302,13 +318,23 @@ if (window.ClawdBYOK) {
     const lk = $('api-key-link');
     if (p.keyUrl) { lk.href = p.keyUrl; lk.hidden = false; } else { lk.hidden = true; }
     $('api-oauth-row').hidden = !(p.oauth && B.canOAuth());
+    $('api-sync-models').hidden = !p.liveModels;
     $('api-model').value = cfg.model;
-    $('api-model-list').replaceChildren(...p.models.map(m => { const o = document.createElement('option'); o.value = m; return o; }));
+    curEffort = cfg.effort || '';
+    renderEfforts();
+    const fillList = list => $('api-model-list').replaceChildren(...list.map(m => { const o = document.createElement('option'); o.value = m; return o; }));
+    fillList(p.models);
+    const syncChips = () => {
+      const curM = $('api-model').value.trim();
+      [...$('api-model-chips').children].forEach(c => c.setAttribute('aria-pressed', c.textContent === curM));
+    };
     $('api-model-chips').replaceChildren(...p.models.map(m => {
       const c = document.createElement('button'); c.type = 'button'; c.textContent = m;
-      c.onclick = () => { $('api-model').value = m; };
+      c.setAttribute('aria-pressed', m === cfg.model);
+      c.onclick = () => { $('api-model').value = m; syncChips(); };
       return c;
     }));
+    $('api-model').oninput = syncChips;
     $('api-base').value = cfg.base;
     $('api-kind').value = cfg.kind;
     $('api-deep-model').value = cfg.deepModel;
@@ -388,6 +414,22 @@ if (window.ClawdBYOK) {
       await B.startOpenRouterOAuth();
     } catch (e) {
       setStatus(e.detail || e.message, 'err');
+    }
+  };
+
+  $('api-sync-models').onclick = async () => {
+    const syncBtn = $('api-sync-models');
+    syncBtn.disabled = true;
+    setStatus('正在从 OpenRouter 拉取最新模型目录…');
+    try {
+      const all = await B.fetchOpenRouterModels();
+      const merged = [...new Set([...B.presetOf('openrouter').models, ...all])];
+      $('api-model-list').replaceChildren(...merged.map(m => { const o = document.createElement('option'); o.value = m; return o; }));
+      setStatus(`已同步 OpenRouter 最新 ${all.length} 个模型，可在输入框直接搜索选择。`, 'ok');
+    } catch (e) {
+      setStatus(e.detail || e.message || '同步模型列表失败。', 'err');
+    } finally {
+      syncBtn.disabled = false;
     }
   };
 

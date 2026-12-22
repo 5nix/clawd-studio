@@ -10,6 +10,17 @@
   const PKCE_KEY = 'clawd-or-pkce';
   const H = { 'content-type': 'application/json', 'x-clawd': '1' };
 
+  const EFFORTS = [
+    { id: '', label: '默认' },
+    { id: 'none', label: '关闭' },
+    { id: 'low', label: '低' },
+    { id: 'medium', label: '中' },
+    { id: 'high', label: '高' },
+    { id: 'xhigh', label: '极高' },
+    { id: 'max', label: '最大' },
+  ];
+  const EFFORT_IDS = new Set(EFFORTS.map(e => e.id));
+
   const PRESETS = [
     {
       id: 'deepseek',
@@ -21,52 +32,60 @@
       vision: true,
       keyUrl: 'https://platform.deepseek.com/api_keys',
       keyHint: 'sk-...',
-      note: '自动命中前缀缓存，单张约 ¥0.02~0.04，原生支持直连与看图',
-    },
-    {
-      id: 'anthropic',
-      name: 'Claude',
-      kind: 'anthropic',
-      base: 'https://api.anthropic.com',
-      model: 'claude-sonnet-4-5',
-      models: ['claude-sonnet-4-5', 'claude-opus-5-6', 'claude-opus-4-6', 'claude-haiku-4-5'],
-      vision: true,
-      keyUrl: 'https://console.anthropic.com/settings/keys',
-      keyHint: 'sk-ant-...',
-      note: '说明书按 Claude 调优，自动开启官方直连与 Prompt Caching',
+      note: 'deepseek-flash 即 V4.1-Flash-1214，自动命中前缀缓存，单张约 ¥0.02~0.04',
     },
     {
       id: 'openrouter',
       name: 'OpenRouter',
       kind: 'openai',
       base: 'https://openrouter.ai/api/v1',
-      model: 'anthropic/claude-sonnet-4.5',
-      models: ['anthropic/claude-sonnet-4.5', 'deepseek/deepseek-v4.1-flash', 'openai/gpt-4o', 'google/gemini-2.5-pro'],
+      model: 'deepseek/deepseek-v4.1-flash-1214',
+      models: [
+        'deepseek/deepseek-v4.1-flash-1214',
+        'anthropic/claude-sonnet-5.6',
+        'anthropic/claude-opus-5.6',
+        'google/gemini-helium',
+        'google/gemini-4-neon',
+        'openai/gpt-6.3-astra',
+      ],
       vision: true,
       oauth: true,
+      liveModels: true,
       keyUrl: 'https://openrouter.ai/keys',
       keyHint: 'sk-or-v1-...',
-      note: '支持一键 OAuth 授权免粘贴，一个入口调用各家模型',
+      note: '支持一键 OAuth 授权免粘贴，统一透传各家最新模型与思考等级',
+    },
+    {
+      id: 'anthropic',
+      name: 'Claude',
+      kind: 'anthropic',
+      base: 'https://api.anthropic.com',
+      model: 'claude-sonnet-5-6',
+      models: ['claude-sonnet-5-6', 'claude-opus-5-6', 'claude-haiku-5-5', 'claude-fable-5-2'],
+      vision: true,
+      keyUrl: 'https://console.anthropic.com/settings/keys',
+      keyHint: 'sk-ant-...',
+      note: '说明书按 Claude 调优，自动开启官方直连、自适应思考与 Prompt Caching',
     },
     {
       id: 'openai',
       name: 'OpenAI',
       kind: 'openai',
       base: 'https://api.openai.com/v1',
-      model: 'gpt-4o',
-      models: ['gpt-4o', 'gpt-5', 'gpt-5-mini', 'o4-mini'],
+      model: 'gpt-6.3-astra',
+      models: ['gpt-6.3-astra', 'gpt-6.2-astra-pro', 'gpt-6.2-sol', 'gpt-6.2-cyber'],
       vision: true,
       keyUrl: 'https://platform.openai.com/api-keys',
       keyHint: 'sk-...',
-      note: '原生支持浏览器直连',
+      note: '原生支持浏览器直连与 reasoning_effort 思考等级',
     },
     {
       id: 'gemini',
       name: 'Gemini',
       kind: 'openai',
       base: 'https://generativelanguage.googleapis.com/v1beta/openai',
-      model: 'gemini-2.5-flash',
-      models: ['gemini-2.5-flash', 'gemini-2.5-pro'],
+      model: 'gemini-helium',
+      models: ['gemini-helium', 'gemini-4-neon', 'gemini-4-carbon', 'gemini-4-hydrogen'],
       vision: true,
       keyUrl: 'https://aistudio.google.com/apikey',
       keyHint: 'AIza...',
@@ -82,7 +101,7 @@
       vision: true,
       keyUrl: '',
       keyHint: '可选（如本地 Ollama 可留空）',
-      note: '任意兼容 OpenAI 或 Anthropic 的接口（需允许浏览器 CORS）',
+      note: '任意兼容 OpenAI 或 Anthropic 的接口与端口（需允许浏览器 CORS）',
     },
   ];
   const presetOf = id => PRESETS.find(p => p.id === id) || PRESETS[0];
@@ -138,6 +157,7 @@
       base: saved.base !== undefined ? saved.base : p.base,
       model: saved.model !== undefined ? saved.model : p.model,
       deepModel: saved.deepModel || '',
+      effort: EFFORT_IDS.has(saved.effort) ? saved.effort : '',
       key: saved.key || '',
       vision: saved.vision !== undefined ? !!saved.vision : p.vision,
     };
@@ -180,10 +200,11 @@
   serverStatus.then(s => { resolvedServer = s; notify(); });
 
   // —— 浏览器直连 LLM 协议（复用与 lib/llm.js 一致的 Anthropic / OpenAI SSE 解析） ——
-  function buildRequest(cfg, { prompt, images = [], deep, stream = true, maxTokens }) {
+  function buildRequest(cfg, { prompt, images = [], deep, stream = true, maxTokens, ignoreEffort = false }) {
     const base = normalizeBase(cfg.base, cfg.kind);
     const model = (deep && cfg.deepModel) ? cfg.deepModel.trim() : cfg.model.trim();
     const key = String(cfg.key || '').trim();
+    const effort = !ignoreEffort && EFFORT_IDS.has(cfg.effort) ? cfg.effort : '';
     if (cfg.kind === 'anthropic') {
       const head = window.Brain && typeof window.Brain.doc === 'function' ? window.Brain.doc() : '';
       const split = head && prompt.startsWith(head);
@@ -191,6 +212,18 @@
         ? [{ type: 'text', text: head, cache_control: { type: 'ephemeral' } }, { type: 'text', text: prompt.slice(head.length) }]
         : [{ type: 'text', text: prompt }];
       const pics = images.map(data => ({ type: 'image', source: { type: 'base64', media_type: 'image/png', data } }));
+      const body = { model, max_tokens: maxTokens || 32000, stream, messages: [{ role: 'user', content: [...text, ...pics] }] };
+      if (effort) {
+        if (effort === 'none') {
+          body.thinking = { type: 'disabled' };
+        } else if (/claude-(?:3|4\.[0-6]|(?:sonnet|opus|haiku)-4-[0-6])/i.test(model)) {
+          const budgets = { low: 2048, medium: 6144, high: 12288, xhigh: 20480, max: 24576 };
+          body.thinking = { type: 'enabled', budget_tokens: budgets[effort] || 6144 };
+        } else {
+          body.thinking = { type: 'adaptive' };
+          body.output_config = { effort: effort === 'xhigh' ? 'max' : effort };
+        }
+      }
       return {
         url: base + '/v1/messages',
         headers: {
@@ -199,16 +232,30 @@
           'anthropic-dangerous-direct-browser-access': 'true',
           ...(key ? { 'x-api-key': key } : {}),
         },
-        body: { model, max_tokens: maxTokens || 8192, stream, messages: [{ role: 'user', content: [...text, ...pics] }] },
+        body,
       };
     }
     const content = images.length
       ? [{ type: 'text', text: prompt }, ...images.map(d => ({ type: 'image_url', image_url: { url: 'data:image/png;base64,' + d } }))]
       : prompt;
     const isOpenRouter = /openrouter\.ai/i.test(base);
+    const isDeepSeek = /deepseek\.com/i.test(base);
+    const isGemini = /generativelanguage\.googleapis\.com/i.test(base);
     const isOpenAI = /^https:\/\/api\.openai\.com/i.test(base);
     const body = { model, stream, messages: [{ role: 'user', content }] };
     if (maxTokens) body[isOpenAI ? 'max_completion_tokens' : 'max_tokens'] = maxTokens;
+    if (effort) {
+      if (isOpenRouter) {
+        body.reasoning = effort === 'none' ? { enabled: false } : { effort };
+      } else if (isDeepSeek) {
+        if (effort === 'none') body.thinking = { type: 'disabled' };
+        else { body.thinking = { type: 'enabled' }; body.reasoning_effort = effort; }
+      } else if (isGemini) {
+        body.reasoning_effort = effort === 'none' ? 'none' : (effort === 'xhigh' || effort === 'max' ? 'high' : effort);
+      } else {
+        body.reasoning_effort = effort === 'max' ? 'xhigh' : effort;
+      }
+    }
     return {
       url: base + '/chat/completions',
       headers: {
@@ -268,7 +315,7 @@
             : deltaObj?.content || '';
           const reasoning = cfg.kind === 'anthropic'
             ? (e.type === 'content_block_delta' && e.delta?.type === 'thinking_delta' && e.delta?.thinking) || ''
-            : deltaObj?.reasoning_content || '';
+            : deltaObj?.reasoning_content || deltaObj?.reasoning || '';
           stop = (cfg.kind === 'anthropic' ? e.delta?.stop_reason : e.choices?.[0]?.finish_reason) || stop;
           if (delta) { text += delta; onText && onText({ text, delta }); }
           else if (reasoning && !text) { onText && onText({ text, delta: '', thinking: true }); }
@@ -306,7 +353,7 @@
     const t0 = performance.now();
     const ac = new AbortController();
     const timer = setTimeout(() => ac.abort(), 15000);
-    const q = buildRequest(cfg, { prompt: 'Reply OK', stream: false, maxTokens: 16 });
+    const q = buildRequest(cfg, { prompt: 'Reply OK', stream: false, maxTokens: 16, ignoreEffort: true });
     try {
       const res = await fetch(q.url, { method: 'POST', headers: q.headers, body: JSON.stringify(q.body), signal: ac.signal });
       if (!res.ok) {
@@ -401,6 +448,7 @@
           base: normalizeBase(cfg.base, kind),
           model: String(cfg.model || '').trim(),
           deepModel: String(cfg.deepModel || '').trim(),
+          effort: EFFORT_IDS.has(cfg.effort) ? cfg.effort : '',
           key: String(cfg.key || '').trim(),
           vision: !!cfg.vision,
         },
@@ -473,9 +521,24 @@
     },
   };
 
+  let orModelsCache = null;
+  async function fetchOpenRouterModels() {
+    if (orModelsCache) return orModelsCache;
+    const res = await fetch('https://openrouter.ai/api/v1/models');
+    if (!res.ok) throw fail('api_error', `拉取 OpenRouter 模型列表失败（${res.status}）`);
+    const j = await res.json();
+    const list = (j.data || [])
+      .filter(m => m && m.id && !/:batch$/i.test(m.id))
+      .sort((a, b) => (b.created || 0) - (a.created || 0))
+      .map(m => m.id);
+    orModelsCache = list;
+    return list;
+  }
+
   window.claude = { use: async n => make[n] ? make[n]() : null };
   window.ClawdBYOK = {
     PRESETS,
+    EFFORTS,
     presetOf,
     getProfile,
     activeConfig,
@@ -486,6 +549,7 @@
     clearActive,
     clearAll,
     testConnection,
+    fetchOpenRouterModels,
     startOpenRouterOAuth,
     finishOpenRouterOAuth,
     canOAuth: () => IS_HTTP && !!(crypto && crypto.subtle),
