@@ -103,10 +103,9 @@ label.ck input{width:20px;height:20px;accent-color:var(--acc);margin:0}
 /* 胶片 */
 #film{background:var(--blk);color:var(--chalk);padding-block:0 26px}
 #reel{position:relative;margin-inline:calc(-1*max(4vw,16px));padding-block:30px;background:repeating-linear-gradient(90deg,transparent 0 10px,light-dark(#faf6ee,#a4563f) 10px 24px,transparent 24px 34px) 0 9px/100% 12px no-repeat,repeating-linear-gradient(90deg,transparent 0 10px,light-dark(#faf6ee,#a4563f) 10px 24px,transparent 24px 34px) 0 calc(100% - 9px)/100% 12px no-repeat}
-#strip{display:flex;gap:6px;overflow-x:auto;padding:4px max(4vw,16px);scrollbar-width:none}#strip::-webkit-scrollbar{display:none}
-#strip button{flex:none;padding:0;border:0;min-height:0;background:var(--stage);outline-offset:0}
+#strip{display:flex;justify-content:center;gap:6px;overflow:hidden;padding:4px 0;cursor:grab;touch-action:pan-y;user-select:none}#strip:active{cursor:grabbing}
+#strip button{flex:none;width:92px;height:92px;min-height:0;padding:0;border:0;background:var(--stage);overflow:hidden;cursor:inherit}
 #strip button.on{outline:4px solid var(--acc)}
-#strip span{display:none}
 #strip canvas{width:92px;height:92px}
 #out{justify-content:space-between;gap:12px 24px}
 #film button:not(.go):hover:not(:disabled),#film select:hover{background:var(--chalk);color:var(--blk)}
