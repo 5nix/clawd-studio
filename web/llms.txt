@@ -1,0 +1,24 @@
+# Clawd Studio — AI Agent Instructions (Static Fallback)
+
+This site hosts **Clawd Studio**, a pixel animation renderer for Clawd (48x48, 12 fps).
+
+## If Cloudflare Workers API is enabled on this domain
+Check `GET /api/guide` first:
+- If `/api/guide` returns `200 OK`: follow the full Work/Agent loop:
+  1. `GET /api/guide` — read the full animation specification.
+  2. Write a JSON script following the rules (creative-first, no humans in his world, Use only English for every word inside the picture, omit `bg` for transparent).
+  3. `POST /api/works` with `{"prompt":"...","script":{...}}` — runs `life.js` check and returns `urls.play`, `urls.gif`, `urls.contact`, `urls.png`, `urls.svg`.
+  4. Inspect `urls.contact` (`contact.png`) and fix any issues (1-2 rounds).
+  5. Deliver `urls.gif` and `urls.play` to the user.
+
+## If this is a pure static deployment (GitHub Pages / Cloudflare Pages / Vercel)
+There is no backend API on a static host, so you cannot POST to `/api/works`. Instead:
+1. Read the script rules from `/brain.js` (function `doc()`), or ask the user to deploy with `npx wrangler deploy` (Cloudflare Workers) to unlock `/api/guide`, `/api/works`, `/api/render`, and `/w/:id.gif`.
+2. Write a compact Clawd JSON script (`{"title":"...","acting":"...","beats":[...]}`):
+   - Stage is 48x48 px, 12 fps. Clawd is always orange with only two black eyes (no mouth/nose/blush/outline).
+   - No humans in his world (viewer appears only as `beam`, `cursor`, `pethand`, or `popup`).
+   - Use only English for every word inside the picture (`say` bubbles and sprite signs).
+   - Omit `bg` to keep a transparent background.
+3. Deliver a direct playback link that opens and plays automatically in the user's browser (with one-click GIF/PNG/SVG export):
+   - URL-encoded JSON: `<site-origin>/#j=<encodeURIComponent(JSON.stringify(script))>`
+   - Or Base64URL JSON (UTF-8 or deflate-raw): `<site-origin>/#s=<base64url(JSON.stringify(script))>`

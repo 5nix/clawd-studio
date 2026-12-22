@@ -6,6 +6,7 @@ compatibility_flags = ["nodejs_compat"]
 [assets]
 directory = "./web"
 binding = "ASSETS"
+run_worker_first = ["/llms.txt", "/agent.md", "/api/*", "/w/*"]
 
 # Optional KV namespace for persistent short links (/w/:id.gif, /?w=:id, /api/guide?from=:id).
 # Without this binding, POST /api/works falls back to stateless mode (returning /#s=<base64url>
