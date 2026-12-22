@@ -41,11 +41,11 @@ header a{font-weight:700;text-decoration:none;padding:10px 0;border-bottom:3px s
 #menu-btn:hover:not(:disabled){background:var(--sun);color:var(--blk);border-color:var(--blk)}
 #menu-tag{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #menu-dot{width:8px;height:8px;background:var(--acc);flex:none}#menu-btn.ready #menu-dot{background:#9dbb78}
-#hero{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:clamp(24px,4vw,60px);align-items:end}
+#hero{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:clamp(24px,4vw,60px);align-items:start}
 /* 监视器 */
 #mon{background:var(--blk);color:var(--chalk);padding:12px 12px 10px;clip-path:polygon(0 8px,4px 8px,4px 4px,8px 4px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 4px) calc(100% - 8px),calc(100% - 4px) calc(100% - 4px),calc(100% - 8px) calc(100% - 4px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 8px),0 calc(100% - 8px))}
-#screen{position:relative;background:var(--stage);aspect-ratio:1;max-height:min(62vh,600px);width:100%;display:grid;place-items:center;overflow:hidden}
-#view{height:100%;aspect-ratio:1;max-width:100%;object-fit:contain;cursor:pointer}
+#screen{position:relative;background:var(--stage);aspect-ratio:1;width:min(100%,max(240px,62vh),600px);margin:auto;outline:2px solid #4b4742}
+#view{width:100%;height:100%;cursor:pointer}
 #rec{position:absolute;left:12px;top:10px;padding:2px 8px;background:var(--blk);color:var(--chalk);font-weight:700;font-size:14px;visibility:hidden}
 #rec::before{content:"";display:inline-block;width:10px;height:10px;background:#e2574c;margin-right:7px;animation:blink 1s steps(2) infinite}
 .rolling #rec{visibility:visible}
@@ -138,8 +138,9 @@ label.ck input{width:20px;height:20px;accent-color:var(--acc);margin:0}
 #spec svg{width:100%;display:block}
 #spec p{margin-top:12px;max-width:60ch}#spec a{font-weight:700}
 #spec small{font-size:14px}
-@media(max-width:900px){#hero{grid-template-columns:minmax(0,1fr);gap:18px}#say{padding-top:132px}#stick{top:106px}#spot{width:144px;height:144px;top:-6px}#pal{right:28px;width:88px;height:52px}#pal canvas{width:144px;height:144px;margin-left:-72px;bottom:-12px}#screen{max-height:min(52vh,460px)}header nav{display:none}}
+@media(max-width:900px){#hero{grid-template-columns:minmax(0,1fr);gap:18px}#say{padding-top:132px}#stick{top:106px}#spot{width:144px;height:144px;top:-6px}#pal{right:28px;width:88px;height:52px}#pal canvas{width:144px;height:144px;margin-left:-72px;bottom:-12px}#screen{width:min(100%,max(240px,52vh),460px)}header nav{display:none}}
 nav{display:flex;gap:24px}
+@media(min-width:901px) and (max-height:800px){#say{padding-top:112px}#stick{top:86px}#spot{width:120px;height:120px;top:-8px}#pal{right:16px;width:88px;height:52px}#pal canvas{width:144px;height:144px;margin-left:-72px;bottom:-12px}#ask{min-height:84px}header{padding-bottom:16px}}
 @media(max-width:600px){header{padding-top:12px}#menu-tag{display:none}#chips{grid-template-columns:minmax(0,1fr)}#chips button:nth-child(n+5){display:none}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}#spec .in{grid-template-columns:minmax(0,1fr)}#libhead [role=tablist]{flex:1 0 100%}#find{width:auto;flex:1}#slate .row button:not(.ic){flex:1 1 auto;padding-inline:12px}#speed{display:none}#out{align-items:stretch}#gif{flex:1}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 /* API 设置 */
