@@ -181,8 +181,9 @@ $('apply').onclick = () => { try { const s = JSON.parse($('json').value); C.rend
 $('copy').onclick = async () => { try { await navigator.clipboard.writeText($('json').value); say('剧本已复制。'); } catch (e) { $('json').select(); say('请按 Ctrl+C 或 ⌘C 复制。'); } };
 const SW = [['auto', '跟随剧本（默认透明）', ''], ['#faf9f5', '米白', '#faf9f5'], ['#ffffff', '白', '#fff'], ['#141413', '黑', '#141413'], ['#6a9bcc', '天蓝', '#6a9bcc'], ['#f2c977', '金黄', '#f2c977'], ['#cbcadb', '淡紫', '#cbcadb']];
 $('sws').append(...SW.map(([v, n, c]) => { const b = document.createElement('button'); b.className = 'sw' + (c ? '' : ' t'); b.style.background = c; b.title = n; b.setAttribute('aria-label', '背景：' + n); b.setAttribute('aria-pressed', v === bg); b.onclick = () => { bg = v; [...$('sws').children].forEach(x => x.setAttribute('aria-pressed', x === b)); [...$('strip').children].forEach((e, i) => paint(e.firstChild, R, groups[i].i, back())); draw(); }; return b; }));
-const IDEAS = ['在沙漠里挖出一瓶可乐，打开喷了一脸', '变成忍者，扔出三枚飞镖', '坐过山车，吓得捂住眼睛', '弹窗一个接一个冒出来，最后把他埋住', '被我用鼠标拖进回收站，自己爬了出来', '电量只剩 1%，赶紧去找充电线', '没网了，举着天线到处找信号', '看到写着别按的大红按钮，忍不住想按', '钓鱼，结果钓上来一只靴子', '从里面擦屏幕玻璃，擦着擦着发现我在看他', '和我玩捉迷藏，躲在箱子里露出两条腿', '等代码编译通过，紧张地祈祷', '半夜偷偷跳舞，被光照到立刻装雕像', '包饺子，把自己也包进去了', '当理发师，给仙人掌剪头发', '骑扫把学飞，扫把不听话', '荡秋千，荡得太高飞出去', '第一次溜冰，腿劈成一字', '当侦探，跟着脚印找到了自己', '做实验，药水混错变成彩虹泡泡', '吃冰淇淋太快，头被冻住', '和自己的影子猜拳，输了'].map(q => [Math.random(), q]).sort((a, b) => a[0] - b[0]).slice(0, 6).map(v => v[1]); // 每次打开换六个
-$('chips').append(...IDEAS.map(q => { const b = document.createElement('button'); b.textContent = q; b.onclick = () => { $('ask').value = q; $('ask').focus(); }; return b; }));
+const deal = CLAWD_IDEAS.dealer(), more = document.createElement('button'); more.id = 'more'; more.textContent = '↻ 换一批'; more.setAttribute('aria-label', '换一批灵感');
+const ideas = () => $('chips').replaceChildren(...deal(6).map(q => { const b = document.createElement('button'); b.textContent = q; b.onclick = () => { $('ask').value = q; $('ask').focus(); }; return b; }), more);
+more.onclick = () => { ideas(); more.focus({ preventScroll: true }); }; ideas();
 const pickTab = v => { tab = v; $('t1').setAttribute('aria-selected', v === 'ex'); $('t2').setAttribute('aria-selected', v === 'me'); shelf(); };
 $('t1').onclick = () => pickTab('ex'); $('t2').onclick = () => pickTab('me');
 
