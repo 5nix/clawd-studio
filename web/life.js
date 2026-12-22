@@ -36,6 +36,9 @@ function check(C, script) {
   if (quick.length) add(`${quick.map(p => p.s).join(', ')} cross the stage in under 200 ms, nobody sees it: give the flight 250-420 ms`, '飞的东西一闪而过');
   const raw = script0.beats || [], stock = raw.filter(b => b && b.use).length;
   if (stock > 1 && stock * 2 > raw.length) add(`${stock} of ${raw.length} beats are stock clips, so it looks like any other film: write the main moment and the joke by hand and draw the key object in its states`, '大半是现成积木，主戏要自己编');
+  const who = [...new Set((script.props || []).map(p => p && String(p.s)))], man = who.filter(n => /(^|_)(mom|mum|mother|dad|father|boss|owner|human|person|people|man|woman|boy|girl|kid|child|customer|guest|grandma|grandpa|police|cop|worker|teacher|student|farmer|passerby)(\d|_|[A-Z]|$)/.test(n)), pals = who.filter(n => C.SPR[n] && C.SPR[n].cast);
+  if (man.length) add(`${man.join(', ')}: there are no humans in his world. Show the viewer instead (a light "beam", the mouse "cursor", him looking at us) or use one small critter`, '画面里出现了人类');
+  if (pals.length > 1) add(`${pals.length} companions (${pals.join(', ')}) crowd the stage: keep one at most`, '配角太多');
   // 自己画的道具：太小、和背景糊在一起；气泡挂太久
   const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), bg = script.bg && (C.PAL[script.bg] || script.bg), bgc = /^#[0-9a-f]{6}$/i.test(bg || '') ? hex(bg) : null, used = new Set((script.props || []).map(p => p && p.s)), tiny = [], mud = [];
   for (const [k, v] of Object.entries(script.sprites || {})) { if (!used.has(k) || k.includes('~') || !v) continue; let f = Array.isArray(v) ? v : v.frames; if (!Array.isArray(f)) continue; if (Array.isArray(f[0])) f = f[f.length - 1]; else if (String(f[0]).includes('\n')) f = f[0].split('\n');

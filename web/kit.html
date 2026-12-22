@@ -10,10 +10,10 @@ p{margin:0 0 14px;max-width:64ch}a{color:inherit;font-weight:700}
 figure{margin:0}canvas{display:block;width:100%;aspect-ratio:1;background:var(--stage);image-rendering:pixelated}figcaption{font-size:15px;line-height:1.35;margin-top:6px}code{font:13px ui-monospace,Menlo,monospace;color:var(--soft);display:block;overflow-wrap:anywhere}
 </style></head><body><main>
 <h1>Clawd 素材库</h1>
-<p>主戏由模型自己编、自己画，这里是配角、道具和过场的备用库。你也可以在那句话里直接点名，比如“小企鹅走进来，Clawd 送它一个苹果”。<a href="index.html">回到片场</a></p>
+<p>主戏由模型自己编、自己画，这里是小伙伴、道具和过场的备用库。你也可以在那句话里直接点名，比如“小企鹅走进来，Clawd 送它一个苹果”。<a href="index.html">回到片场</a></p>
 <h2>表演积木</h2><p>编排好的过场，自动接力：手里拿着什么、旁边站着谁，都会带到下一段。</p><div class="g" id="b"></div>
 <h2>现成小故事</h2><p>没接模型时，按关键词挑最像的一个来演。</p><div class="g" id="t"></div>
-<h2>配角</h2><p>每个都会站、走、高兴和受惊。</p><div class="g s" id="c"></div>
+<h2>小伙伴</h2><p>他的世界里没有人类。你在屏幕外，以一束光、一个鼠标箭头出现（道具里的 beam、cursor、pethand）。</p><div class="g s" id="c"></div>
 <h2>布景</h2><div class="g" id="e"></div>
 <h2>道具</h2><div class="g s" id="p"></div>
 </main>
@@ -23,7 +23,7 @@ const C=window.Clawd,K=window.ClawdKit,M=K.menu(),RGB=h=>[1,3,5].map(i=>parseInt
 function paint(c,g,w,h,pal,bg){const x=c.getContext('2d'),d=x.createImageData(w,h),B=bg?RGB(bg):null;for(let i=0;i<w*h;i++){const v=g[i]&&g[i]!=='.'?RGB(pal[g[i]]):B;if(v){d.data[i*4]=v[0];d.data[i*4+1]=v[1];d.data[i*4+2]=v[2];d.data[i*4+3]=255}}x.putImageData(d,0,0)}
 function card(box,zh,name,script){const f=document.createElement('figure'),c=document.createElement('canvas');c.width=c.height=48;c.setAttribute('role','img');c.setAttribute('aria-label',zh);const t=document.createElement('figcaption');t.textContent=zh;if(name){const k=document.createElement('code');k.textContent=name;t.append(k)}f.append(c,t);document.getElementById(box).append(f);const o={c,script,on:false,i:0};all.push(o);c._o=o}
 const hold={eat:['apple'],drop:['icecream'],throw:['snowball'],take:['flower'],catch:['gift'],find:['key'],admire:['trophy'],give:['apple'],snatched:['redpacket'],work:['laptop']};
-for(const b of M.blocks){const o={use:b.name};if(hold[b.name])o.prop=hold[b.name][0];if(b.need==='who')o.who={snatched:'thief',chase:'thief',scared:'ghost',give:'pup'}[b.name]||'penguin';if(b.name==='open')o.get='duck';card('b',b.zh,b.name,{beats:[o]})}
+for(const b of M.blocks){const o={use:b.name};if(hold[b.name])o.prop=hold[b.name][0];if(b.need==='who')o.who={snatched:'thief',chase:'thief',scared:'ghost',give:'pup'}[b.name]||'penguin';if(b.name==='open')o.get='duck';card('b',b.zh,b.name,{...(b.name==='caught'?{bg:'k',ground:'K'}:{}),beats:[o]})}
 for(const s of K.STORIES)card('t',s.prompt,'',s.script);
 const names=Object.keys(C.SPR);
 for(const n of names.filter(n=>C.SPR[n].cast))card('c','',n,{beats:[{ms:700,hide:true},{ms:900,hide:true},{ms:600,hide:true},{ms:500,hide:true}],props:[[0,[0]],[1,[1,0,2,0]],[2,[3,0]],[3,[4]]].map(([i,seq])=>({s:n,at:'world',seq,from:i,to:i,every:i===2?6:3,enter:'cut',exit:'cut'}))});

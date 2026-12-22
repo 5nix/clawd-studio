@@ -319,3 +319,9 @@ test('素材库：积木、布景、配角、故事都能演，写错名字也�
   // 自己写的 from/to 数的是 beats 里的第几项
   const e = C.expand({ beats: [{ use: 'joy' }, { ms: 500 }, { use: 'proud' }], props: [{ s: 'crown', from: 1, to: 1 }] }).script, p = e.props.find(p => p.s === 'crown'); assert.equal(p.from, 6); assert.equal(p.to, 6);
 });
+
+test('他的世界里没有人类：素材里没有，自己画了会被体检指出', () => {
+  const C = require('../web/engine.js'), K = require('../web/kit.js'); for (const n of ['kid', 'boss', 'mom']) assert.ok(!C.SPR[n]);
+  assert.match(S.check({ sprites: { mom: ['wwwwww', 'wwwwww', 'wwwwww', 'wwwwww', 'wwwwww'] }, beats: [{ use: 'joy' }], props: [{ s: 'mom', at: 'world' }] }).life.join(), /no humans/);
+  assert.match(require('../web/brain.js').doc(), /no humans/); assert.equal(K.story('被鼠标戳').script.title, '别戳啦');
+});
