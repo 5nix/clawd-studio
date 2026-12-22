@@ -102,14 +102,13 @@ label.ck input{width:20px;height:20px;accent-color:var(--acc);margin:0}
 #more svg{transition:transform .3s steps(6)}#more.spin svg{transform:rotate(360deg)}
 /* 胶片 */
 #film{background:var(--blk);color:var(--chalk);padding-block:0 26px}
-#reel{position:relative;margin-inline:calc(-1*max(4vw,16px));padding-block:30px;background:repeating-linear-gradient(90deg,transparent 0 10px,light-dark(#faf6ee,#a4563f) 10px 24px,transparent 24px 34px) 0 9px/100% 12px no-repeat,repeating-linear-gradient(90deg,transparent 0 10px,light-dark(#faf6ee,#a4563f) 10px 24px,transparent 24px 34px) 0 calc(100% - 9px)/100% 12px no-repeat}
-#strip{display:flex;justify-content:center;gap:6px;overflow:hidden;padding:4px 0;cursor:grab;touch-action:pan-y;user-select:none}#strip:active{cursor:grabbing}
-#strip button{flex:none;width:92px;height:92px;min-height:0;padding:0;border:0;background:var(--stage);overflow:hidden;cursor:inherit}
-#strip button.on{outline:4px solid var(--acc)}
-#strip canvas{width:92px;height:92px}
+#reel{position:relative;margin-inline:calc(-1*max(4vw,16px));padding-block:30px;--h:0px;background:linear-gradient(90deg,transparent 0 10px,light-dark(#faf6ee,#a4563f) 10px 24px,transparent 24px) var(--h) 9px/34px 12px repeat-x,linear-gradient(90deg,transparent 0 10px,light-dark(#faf6ee,#a4563f) 10px 24px,transparent 24px) var(--h) calc(100% - 9px)/34px 12px repeat-x}
+#reel{cursor:grab;touch-action:pan-y;user-select:none}#reel:active{cursor:grabbing}
+#strip{position:relative;height:100px;overflow:hidden}
+#strip canvas{position:absolute;left:0;top:4px;width:92px;height:92px;background:var(--stage);will-change:transform}
+#gate{position:absolute;left:50%;top:50%;width:120px;height:120px;margin:-60px;background:var(--stage);outline:5px solid var(--acc);box-shadow:0 0 0 11px var(--blk);pointer-events:none}
 #out{justify-content:space-between;gap:12px 24px}
 #film button:not(.go):hover:not(:disabled),#film select:hover{background:var(--chalk);color:var(--blk)}
-#film #strip button:hover{background:var(--stage)}
 #film .go{box-shadow:0 4px 0 #8e4630}
 #script{display:grid;gap:12px;margin-top:18px}
 #json{width:100%;min-height:260px;padding:12px;border:2px solid #4b4742;background:#1f1e1c;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
@@ -222,7 +221,7 @@ nav{display:flex;gap:24px}
 </div></section>
 
 <section id="film" class="band">
-  <div id="reel"><div id="strip" aria-label="逐帧"></div></div>
+  <div id="reel"><div id="strip" aria-hidden="true"></div><canvas id="gate" width="144" height="144" aria-hidden="true"></canvas></div>
   <div class="in">
     <div class="row" id="out">
       <div class="row"><button id="gif" class="go">带走 GIF</button><select id="size" aria-label="GIF 尺寸"><option value="10">480 px</option><option value="5">240 px</option><option value="16">768 px</option><option value="20">960 px</option></select></div>

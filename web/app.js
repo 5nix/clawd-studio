@@ -33,32 +33,36 @@ function show() {
   const cur = hist[at]; R = C.render(cur.script); t = 0; outro = null;
   $('name').textContent = R.title; $('json').value = JSON.stringify(cur.script, null, 1);
   groups = []; let n = 0; C.merge(R.frames).forEach(m => { groups.push({ i: n, n: m.n }); n += m.n; });
-  thumbs = []; reelAt = -1; $('seek').max = R.frames.length - 1; $('take').textContent = `${at + 1} / ${hist.length}`; $('hist').hidden = hist.length < 2; $('mname').textContent = R.title; mark(); $('undo').disabled = at <= 0; $('redo').disabled = at >= hist.length - 1; draw();
+  fresh(); pos = 0; $('seek').max = R.frames.length - 1; $('take').textContent = `${at + 1} / ${hist.length}`; $('hist').hidden = hist.length < 2; $('mname').textContent = R.title; mark(); $('undo').disabled = at <= 0; $('redo').disabled = at >= hist.length - 1; draw();
 }
-// 胶片：首尾相接的一圈，正在放的那格永远在正中
-let thumbs = [], reelAt = -1, slots = [], drag = null; const CELL = 98, wrap = (k, n) => ((k % n) + n) % n;
-const thumb = k => thumbs[k] || (paint(thumbs[k] = Object.assign(document.createElement('canvas'), { width: 96, height: 96 }), R, groups[k].i, back()), thumbs[k]);
+// 胶片：一整条匀速流过，首尾相接；正中固定的放映窗里就是正在放的画面
+const CELL = 98, PER = 0.42; let thumbs = [], slots = [], pos = 0, drag = null; const wrap = (k, n) => ((k % n) + n) % n;
+const cellsN = () => Math.max(2, Math.round(R.frames.length / C.FPS / PER)); // 一圈有几格，每格约 0.42 秒
+const thumb = k => { if (!thumbs[k]) { thumbs[k] = Object.assign(document.createElement('canvas'), { width: 96, height: 96 }); paint(thumbs[k], R, Math.floor(k * R.frames.length / cellsN()), back()); } return thumbs[k]; };
+const fresh = () => { thumbs = []; for (const s of slots) s.j = null; };
 function layReel() {
-  const half = Math.ceil($('strip').clientWidth / 2 / CELL) + 1; if (slots.length === half * 2 + 1) return;
-  slots = Array.from({ length: half * 2 + 1 }, (_, i) => { const b = document.createElement('button'), c = Object.assign(document.createElement('canvas'), { width: 96, height: 96 }); b.tabIndex = -1; b.d = i - half; b.append(c); if (!b.d) b.className = 'on'; return b; });
-  $('strip').replaceChildren(...slots); reelAt = -1; if (R) reel();
+  const m = Math.ceil($('strip').clientWidth / CELL) + 3; if (slots.length === m) return;
+  slots = Array.from({ length: m }, () => { const el = Object.assign(document.createElement('canvas'), { width: 96, height: 96 }); return { el, j: null }; });
+  $('strip').replaceChildren(...slots.map(s => s.el)); if (R) reel();
 }
 function reel() {
-  const n = groups.length, f = Math.floor(t) % R.frames.length, k = groups.findIndex(g => f >= g.i && f < g.i + g.n); if (k === reelAt || k < 0) return;
-  const by = reelAt < 0 ? 0 : wrap(k - reelAt, n) === 1 ? 1 : wrap(reelAt - k, n) === 1 ? -1 : 0; reelAt = k;
-  for (const b of slots) { const x = b.firstChild.getContext('2d'); x.clearRect(0, 0, 96, 96); x.drawImage(thumb(wrap(k + b.d, n)), 0, 0); }
-  if (by && !still) for (const b of slots) b.firstChild.animate([{ transform: `translateX(${by * CELL}px)` }, { transform: 'none' }], { duration: 75, easing: 'steps(3)' });
+  const n = cellsN(), m = slots.length, p = t / R.frames.length * n; pos = p + Math.round((pos - p) / n) * n; // 走最近的方向，过了结尾接着往前
+  const first = Math.floor(pos) - (m >> 1), mid = $('strip').clientWidth / 2 - CELL / 2;
+  $('reel').style.setProperty('--h', -Math.round(wrap(pos * CELL, 34)) + 'px'); // 齿孔跟着走
+  for (let j = first; j < first + m; j++) { const s = slots[wrap(j, m)];
+    if (s.j !== j) { s.j = j; const x = s.el.getContext('2d'); x.clearRect(0, 0, 96, 96); x.drawImage(thumb(wrap(j, n)), 0, 0); }
+    s.el.style.transform = `translateX(${Math.round(mid + (j - pos) * CELL) + 3}px)`; }
 }
-const jump = d => { setPlay(false); t = groups[wrap(reelAt + d, groups.length)].i; draw(); };
-$('strip').onpointerdown = e => { drag = { x: e.clientX, moved: false }; };
-addEventListener('pointermove', e => { if (!drag) return; const d = Math.trunc((drag.x - e.clientX) / (CELL / 2)); if (d) { drag.moved = true; drag.x = e.clientX; jump(d); } });
-addEventListener('pointerup', e => { const g = drag; drag = null; const b = g && !g.moved && e.target.closest && e.target.closest('#strip button'); if (b) jump(b.d); });
+const slide = px => { const L = R.frames.length; setPlay(false); t = wrap(t + px / CELL / cellsN() * L, L); draw(); };
+$('reel').onpointerdown = e => { drag = { x: e.clientX, from: e.clientX, moved: false }; };
+addEventListener('pointermove', e => { if (!drag) return; if (Math.abs(e.clientX - drag.from) > 4) drag.moved = true; if (drag.moved) { slide(drag.x - e.clientX); drag.x = e.clientX; } });
+addEventListener('pointerup', e => { const g = drag; drag = null; if (g && !g.moved) { const b = $('strip').getBoundingClientRect(), d = Math.round((e.clientX - b.left - b.width / 2) / CELL); if (d) slide((Math.round(pos) + d - pos) * CELL); else setPlay(!playing); } });
 addEventListener('pointercancel', () => { drag = null; });
-let roll = 0; $('strip').addEventListener('wheel', e => { if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; e.preventDefault(); roll += e.deltaX; const d = Math.trunc(roll / CELL); if (d) { roll -= d * CELL; jump(d); } }, { passive: false });
+$('reel').addEventListener('wheel', e => { if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; e.preventDefault(); slide(e.deltaX); }, { passive: false });
 function draw() {
   if (busy || outro) return;
   paint($('view'), R, Math.floor(t) % R.frames.length, back()); $('screen').style.background = back() || '';
-  const f = Math.floor(t) % R.frames.length; reel();
+  const f = Math.floor(t) % R.frames.length; reel(); paint($('gate'), R, f, back());
   $('seek').value = f; $('seek').style.setProperty('--p', f / Math.max(1, R.frames.length - 1) * 100 + '%');
 }
 function setPlay(v) { outro = null; playing = v; $('play').classList.toggle('on', v); $('play').setAttribute('aria-label', v ? '暂停' : '播放'); }
@@ -76,7 +80,7 @@ function loop(now) {
   const dt = Math.min(200, now - last); last = now; const c0 = Math.floor(clock * Clawd.FPS); clock += dt / 1000; const tick = Math.floor(clock * Clawd.FPS);
   if (busy) { $('screen').style.background = ''; for (let n = c0; n < tick; n++) skit(); }
   else if (outro) { if (tick !== c0) { $('screen').style.background = ''; paint($('view'), outro.r, outro.f, null); outro.f += tick - c0; if (outro.f >= outro.r.frames.length) { outro = null; t = 0; draw(); } } }
-  else if (playing && R) { const a = Math.floor(t); t = (t + dt * C.FPS / 1000 * +$('speed').value) % R.frames.length; if (Math.floor(t) !== a) draw(); }
+  else if (playing && R) { const a = Math.floor(t); t = (t + dt * C.FPS / 1000 * +$('speed').value) % R.frames.length; if (Math.floor(t) !== a) draw(); else reel(); }
   if (tick !== c0) PAL.tick();
   if (tick !== c0 && !still) for (const c of cards) if (c.on) paint(c.cv, c.r || (c.r = C.render(c.script)), tick % c.r.frames.length, c.r.bg);
   requestAnimationFrame(loop);
@@ -210,7 +214,7 @@ $('undo').onclick = () => { at--; show(); }; $('redo').onclick = () => { at++; s
 $('apply').onclick = () => { try { const s = JSON.parse($('json').value); C.render(s); push(s, hist[at].prompt); save(hist[at].prompt, s); say('已应用手改的剧本。'); } catch (e) { say('剧本不是有效的 JSON，请检查括号和逗号。'); } };
 $('copy').onclick = async () => { try { await navigator.clipboard.writeText($('json').value); say('剧本已复制。'); } catch (e) { $('json').select(); say('请按 Ctrl+C 或 ⌘C 复制。'); } };
 const SW = [['auto', '跟随剧本（默认透明）', ''], ['#faf9f5', '米白', '#faf9f5'], ['#ffffff', '白', '#fff'], ['#141413', '黑', '#141413'], ['#6a9bcc', '天蓝', '#6a9bcc'], ['#f2c977', '金黄', '#f2c977'], ['#cbcadb', '淡紫', '#cbcadb']];
-$('sws').append(...SW.map(([v, n, c]) => { const b = document.createElement('button'); b.className = 'sw' + (c ? '' : ' t'); b.append(document.createElement('i')); b.firstChild.style.background = c; b.title = n; b.setAttribute('aria-label', '背景：' + n); b.setAttribute('aria-pressed', v === bg); b.onclick = () => { bg = v; [...$('sws').children].forEach(x => x.setAttribute('aria-pressed', x === b)); thumbs = []; reelAt = -1; draw(); }; return b; }));
+$('sws').append(...SW.map(([v, n, c]) => { const b = document.createElement('button'); b.className = 'sw' + (c ? '' : ' t'); b.append(document.createElement('i')); b.firstChild.style.background = c; b.title = n; b.setAttribute('aria-label', '背景：' + n); b.setAttribute('aria-pressed', v === bg); b.onclick = () => { bg = v; [...$('sws').children].forEach(x => x.setAttribute('aria-pressed', x === b)); fresh(); draw(); }; return b; }));
 const deal = CLAWD_IDEAS.dealer(), ideas = () => $('chips').replaceChildren(...deal(6).map(q => { const b = document.createElement('button'); b.textContent = q; b.onclick = () => { $('ask').value = q; setMode('new', true); PAL.play('hop'); }; return b; }));
 $('more').onclick = () => { ideas(); $('more').classList.remove('spin'); void $('more').offsetWidth; $('more').classList.add('spin'); setTimeout(() => $('more').classList.remove('spin'), 320); }; ideas();
 $('open').onclick = () => { const h = $('script').hidden = !$('script').hidden; $('open').setAttribute('aria-expanded', !h); };
