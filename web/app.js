@@ -57,7 +57,7 @@ function skit() { // 演一格；减少动态效果时每个状态只放一张�
   const { r, i } = TH.tick(); paint($('view'), r, i, null);
 }
 let cards = [], last = 0, clock = 0;
-const seen = new IntersectionObserver(es => es.forEach(e => { const c = cards.find(c => c.cv === e.target); if (c) c.on = e.isIntersecting; }), { rootMargin: '80px' });
+const seen = new IntersectionObserver(es => es.forEach(e => { const c = cards.find(c => c.cv === e.target); if (c) { c.on = e.isIntersecting; if (c.on && !c.r) { c.r = C.render(c.script); paint(c.cv, c.r, Math.floor(c.r.frames.length / 2), c.r.bg); } } }), { rootMargin: '80px' });
 function loop(now) {
   const dt = Math.min(200, now - last); last = now; const c0 = Math.floor(clock * Clawd.FPS); clock += dt / 1000; const tick = Math.floor(clock * Clawd.FPS);
   if (busy) { $('view').classList.remove('solid'); for (let n = c0; n < tick; n++) skit(); }
@@ -70,7 +70,7 @@ function loop(now) {
 // —— 作品架 ——
 function shelf() {
   seen.disconnect(); cards = [];
-  const items = tab === 'ex' ? PRE.map(p => ({ prompt: p.prompt, script: p.script })) : mine;
+  const items = tab === 'ex' ? [...PRE.filter(p => p.show), ...PRE.filter(p => !p.show && !p.official), ...PRE.filter(p => p.official)].map(p => ({ prompt: p.prompt, script: p.script })) : mine;
   $('empty').hidden = tab === 'ex' || items.length > 0;
   $('list').replaceChildren(...items.map(it => {
     const d = document.createElement('div'), b = document.createElement('button'), cv = Object.assign(document.createElement('canvas'), { width: 288, height: 288 }), h = document.createElement('b'), s = document.createElement('small');
@@ -79,7 +79,7 @@ function shelf() {
     d.append(b);
     if (it.id) { const x = document.createElement('button'); x.className = 'x'; x.textContent = '×'; x.setAttribute('aria-label', '删除 ' + h.textContent);
       x.onclick = () => { if (x.dataset.sure) return drop(it.id); x.dataset.sure = 1; x.textContent = '删除？'; x.style.width = 'auto'; setTimeout(() => { delete x.dataset.sure; x.textContent = '×'; x.style.width = ''; }, 3000); }; d.append(x); }
-    const c = { cv, script: it.script }; c.r = C.render(it.script); paint(cv, c.r, Math.floor(c.r.frames.length / 2), c.r.bg); cards.push(c); seen.observe(cv); return d;
+    const c = { cv, script: it.script }; cards.push(c); seen.observe(cv); return d;
   }));
 }
 const KEY = 'clawd-works', HIDE_KEY = 'clawd-works-hidden';
@@ -181,7 +181,7 @@ $('apply').onclick = () => { try { const s = JSON.parse($('json').value); C.rend
 $('copy').onclick = async () => { try { await navigator.clipboard.writeText($('json').value); say('剧本已复制。'); } catch (e) { $('json').select(); say('请按 Ctrl+C 或 ⌘C 复制。'); } };
 const SW = [['auto', '跟随剧本（默认透明）', ''], ['#faf9f5', '米白', '#faf9f5'], ['#ffffff', '白', '#fff'], ['#141413', '黑', '#141413'], ['#6a9bcc', '天蓝', '#6a9bcc'], ['#f2c977', '金黄', '#f2c977'], ['#cbcadb', '淡紫', '#cbcadb']];
 $('sws').append(...SW.map(([v, n, c]) => { const b = document.createElement('button'); b.className = 'sw' + (c ? '' : ' t'); b.style.background = c; b.title = n; b.setAttribute('aria-label', '背景：' + n); b.setAttribute('aria-pressed', v === bg); b.onclick = () => { bg = v; [...$('sws').children].forEach(x => x.setAttribute('aria-pressed', x === b)); [...$('strip').children].forEach((e, i) => paint(e.firstChild, R, groups[i].i, back())); draw(); }; return b; }));
-const IDEAS = ['在沙漠里挖出一瓶可乐，打开喷了一脸', '变成忍者，扔出三枚飞镖', '被一只猫追着跑', '修好 bug 后从电脑里放出烟花', '坐过山车，吓得捂住眼睛'];
+const IDEAS = ['在沙漠里挖出一瓶可乐，打开喷了一脸', '变成忍者，扔出三枚飞镖', '坐过山车，吓得捂住眼睛', '弹窗一个接一个冒出来，最后把他埋住', '被我用鼠标拖进回收站，自己爬了出来', '电量只剩 1%，赶紧去找充电线', '没网了，举着天线到处找信号', '看到写着别按的大红按钮，忍不住想按', '钓鱼，结果钓上来一只靴子', '从里面擦屏幕玻璃，擦着擦着发现我在看他', '和我玩捉迷藏，躲在箱子里露出两条腿', '等代码编译通过，紧张地祈祷', '半夜偷偷跳舞，被光照到立刻装雕像', '包饺子，把自己也包进去了', '当理发师，给仙人掌剪头发', '骑扫把学飞，扫把不听话', '荡秋千，荡得太高飞出去', '第一次溜冰，腿劈成一字', '当侦探，跟着脚印找到了自己', '做实验，药水混错变成彩虹泡泡', '吃冰淇淋太快，头被冻住', '和自己的影子猜拳，输了'].map(q => [Math.random(), q]).sort((a, b) => a[0] - b[0]).slice(0, 6).map(v => v[1]); // 每次打开换六个
 $('chips').append(...IDEAS.map(q => { const b = document.createElement('button'); b.textContent = q; b.onclick = () => { $('ask').value = q; $('ask').focus(); }; return b; }));
 const pickTab = v => { tab = v; $('t1').setAttribute('aria-selected', v === 'ex'); $('t2').setAttribute('aria-selected', v === 'me'); shelf(); };
 $('t1').onclick = () => pickTab('ex'); $('t2').onclick = () => pickTab('me');

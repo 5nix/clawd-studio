@@ -61,5 +61,6 @@ const L = [
   { ms: 170, armR: 'mid', tilt: 0, eyes: 'tall', legs: 'splay' }, { ms: 170, y: 0, arms: 'low', crouch: 4, eyes: 'x' }, { ms: 750, crouch: 3 }, { ms: 420, crouch: 2, eyes: 'half', tilt: 1 }, { ms: 500, crouch: 0, arms: 'side', armL: 'hip', tilt: 0, view: 'right', legs: 'walk1', eyes: 'angry' }, { ms: 250, arms: 'side', legs: 'stand', view: 'front', x: -9, eyes: 'closed' }],
   props: [{ s: 'umbrella', from: 0, to: 8 }, { s: 'umbrella', at: 'world', from: 9, to: 14, enter: 'cut', path: [[9, 10, 17], [10, 12, 15], [11, 9, 9], [11.5, 14, 4], [12, 12, 0], [15, 12, 0]] }], fx: [{ t: 'warp', from: 1, to: 9 }, { t: 'dust', at: 'feet', from: 2, to: 3 }, { t: 'dust', at: 'feet', from: 10, to: 10 }, { t: 'dizzy', from: 11, to: 11 }] } },
 ];
+L.push(...(root.CLAWD_SHOWS || (typeof require === 'function' ? require('./shows.js') : [])));
 if (typeof module !== 'undefined' && module.exports) module.exports = L; else root.CLAWD_PRESETS = L;
 })(typeof self !== 'undefined' ? self : globalThis);
