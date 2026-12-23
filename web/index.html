@@ -30,11 +30,11 @@ button.go:hover:not(:disabled){background:var(--sun);color:var(--accink);border-
 button.go:active:not(:disabled){transform:translateY(4px);box-shadow:none}
 button.ic{width:44px;padding:0;display:grid;place-items:center;flex:none}
 :focus-visible{outline:3px solid var(--sun);outline-offset:2px}
-canvas{image-rendering:pixelated;display:block}
+canvas{image-rendering:crisp-edges;image-rendering:pixelated;display:block}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 /* 片场 */
 /* 整个上半页就是舞台：天和地跟着片子换 */
-#top{position:relative;isolation:isolate;overflow:clip;background:var(--set);color:var(--setink);transition:background-color .3s steps(5);padding-bottom:clamp(28px,4vw,52px)}
+#top{position:relative;overflow:clip;background:linear-gradient(to bottom,transparent 0 var(--horizon,100%),var(--floor) var(--horizon,100%)) var(--set);color:var(--setink);transition:background-color .3s steps(5);padding-bottom:clamp(28px,4vw,52px)}
 header{display:flex;align-items:center;gap:8px 26px;padding:16px 0 clamp(14px,2.2vw,30px)}
 h1{margin:0 auto 0 0;line-height:0}
 #logo{height:clamp(34px,4.4vw,52px);width:auto}#logo .sh{fill:var(--acc)}
@@ -46,7 +46,6 @@ header a{font-weight:700;text-decoration:none;padding:10px 0;border-bottom:3px s
 #hero{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:clamp(24px,4vw,60px);align-items:start}
 /* 舞台：没有框，他直接站在页面上 */
 #screen{position:relative;aspect-ratio:1;width:min(100%,max(240px,66vh),640px);margin:auto}
-#screen::before{content:"";position:absolute;z-index:-1;left:-100vw;width:300vw;top:91.6667%;height:2400px;background:var(--floor);transition:background-color .3s steps(5)}
 #view{width:100%;height:100%;cursor:pointer}
 #now{position:relative;justify-content:space-between;gap:4px 14px;width:min(100%,max(240px,66vh),640px);margin:6px auto 0;color:var(--floorink)}
 #name{font-weight:900;font-size:22px;flex:1 1 7em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -100,10 +99,10 @@ label.ck input{width:20px;height:20px;accent-color:var(--acc);margin:0}
 #more svg{transition:transform .3s steps(6)}#more.spin svg{transform:rotate(360deg)}
 /* 胶片 */
 #film{background:var(--blk);color:var(--chalk);padding-block:0 26px}
-#reel{position:relative;margin-inline:calc(-1*max(4vw,16px));padding-block:30px;--h:0px;background:linear-gradient(90deg,transparent 0 10px,light-dark(#faf6ee,#a4563f) 10px 24px,transparent 24px) var(--h) 9px/34px 12px repeat-x,linear-gradient(90deg,transparent 0 10px,light-dark(#faf6ee,#a4563f) 10px 24px,transparent 24px) var(--h) calc(100% - 9px)/34px 12px repeat-x}
-#reel{cursor:grab;touch-action:pan-y;user-select:none}#reel:active{cursor:grabbing}
+#reel{position:relative;margin-inline:calc(-1*max(4vw,16px));padding-block:30px;overflow-x:clip;cursor:grab;touch-action:pan-y;user-select:none}#reel:active{cursor:grabbing}
+#holes{position:absolute;inset:0 -34px 0 0;pointer-events:none;background:linear-gradient(90deg,transparent 0 10px,light-dark(#faf6ee,#a4563f) 10px 24px,transparent 24px) 0 9px/34px 12px repeat-x,linear-gradient(90deg,transparent 0 10px,light-dark(#faf6ee,#a4563f) 10px 24px,transparent 24px) 0 calc(100% - 9px)/34px 12px repeat-x}
 #strip{position:relative;height:100px;overflow:hidden}
-#strip canvas{position:absolute;left:0;top:4px;width:92px;height:92px;background:var(--bg);will-change:transform}
+#strip canvas{position:absolute;left:0;top:4px;width:92px;height:92px;background:var(--bg)}
 #gate{position:absolute;left:50%;top:50%;width:120px;height:120px;margin:-60px;background:var(--bg);outline:5px solid var(--acc);box-shadow:0 0 0 11px var(--blk);pointer-events:none}
 #out{justify-content:space-between;gap:12px 24px}
 #film button:not(.go):hover:not(:disabled),#film select:hover{background:var(--chalk);color:var(--blk)}
@@ -119,7 +118,7 @@ label.ck input{width:20px;height:20px;accent-color:var(--acc);margin:0}
 #libhead [role=tab][aria-selected=true]{color:var(--ink);border-color:var(--acc)}
 #find{width:190px;min-height:44px;padding:0 12px;border:2px solid var(--ink);background:var(--field);border-radius:0}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:22px 16px}
-.card{position:relative}
+.card{position:relative;content-visibility:auto;contain-intrinsic-size:auto 220px}
 .card>button:first-child{display:block;width:100%;padding:0;border:0;text-align:left;font-weight:400}
 .card>button:first-child:hover{background:none;color:inherit}
 .card canvas{width:100%;aspect-ratio:1}
@@ -193,7 +192,7 @@ nav{display:flex;gap:24px}
 </header>
 <div id="hero">
   <div id="mon">
-    <div id="screen"><canvas id="view" width="960" height="960" role="img" aria-label="Clawd 动画舞台，点击播放或暂停"></canvas></div>
+    <div id="screen"><canvas id="view" width="480" height="480" role="img" aria-label="Clawd 动画舞台，点击播放或暂停"></canvas></div>
     <div class="row" id="now"><span id="name"></span><span id="rec">拍摄中</span><span class="row" id="sws" role="group" aria-label="背景颜色"></span></div>
   </div>
   <div id="say">
@@ -215,7 +214,7 @@ nav{display:flex;gap:24px}
 </div></section>
 
 <section id="film" class="band">
-  <div id="reel"><div id="strip" aria-hidden="true"></div><canvas id="gate" width="144" height="144" aria-hidden="true"></canvas></div>
+  <div id="reel"><div id="holes" aria-hidden="true"></div><div id="strip" aria-hidden="true"></div><canvas id="gate" width="96" height="96" aria-hidden="true"></canvas></div>
   <div class="in">
     <div class="row" id="out">
       <div class="row"><button id="gif" class="go">带走 GIF</button><select id="size" aria-label="GIF 尺寸"><option value="10">480 px</option><option value="5">240 px</option><option value="16">768 px</option><option value="20">960 px</option></select></div>

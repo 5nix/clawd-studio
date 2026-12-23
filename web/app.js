@@ -3,17 +3,34 @@ const $ = id => document.getElementById(id), C = Clawd, PRE = CLAWD_PRESETS;
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let sample = null, downloads = null, db = null, uid = null;
 let hist = [], at = -1, R = null, t = 0, playing = !still, bg = 'auto', busy = null, mine = [], tab = 'ex';
-const buf = Object.assign(document.createElement('canvas'), { width: C.W, height: C.H }), bx = buf.getContext('2d');
-const rgb = {};
-const hex = h => rgb[h] || (rgb[h] = [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)));
-
-function paint(cv, r, i, back) { // 把第 i 帧画到任意画布
-  const im = bx.createImageData(C.W, C.H), g = r.frames[i];
-  g.forEach((k, n) => { if (k) { const c = hex(r.pal[k]); im.data.set([c[0], c[1], c[2], 255], n * 4); } });
-  bx.putImageData(im, 0, 0);
-  const x = cv.getContext('2d'); x.imageSmoothingEnabled = false; x.clearRect(0, 0, cv.width, cv.height);
-  if (back) { x.fillStyle = back; x.fillRect(0, 0, cv.width, cv.height); }
-  x.drawImage(buf, 0, 0, cv.width, cv.height);
+function paintAt(x, ox, oy, S, r, i, back) { // 直接按行合并同色块绘制，绕开共享离屏 canvas 的 GPU 竞争
+  const g = r && r.frames && r.frames[i];
+  if (back) { x.fillStyle = back; x.fillRect(ox, oy, S, S); }
+  else x.clearRect(ox, oy, S, S);
+  if (!g) return;
+  const W = r.W || C.W, H = r.H || C.H, s = S / W, pal = r.pal;
+  let cur = '';
+  for (let py = 0; py < H; py++) {
+    const row = py * W, y0 = oy + py * s;
+    for (let px = 0; px < W;) {
+      const k = g[row + px];
+      if (!k) { px++; continue; }
+      let w = 1;
+      while (px + w < W && g[row + px + w] === k) w++;
+      const col = pal[k];
+      if (col) {
+        if (col !== cur) { x.fillStyle = col; cur = col; }
+        x.fillRect(ox + px * s, y0, w * s, s);
+      }
+      px += w;
+    }
+  }
+}
+function paint(cv, r, i, back, force) { // 把第 i 帧画到任意画布
+  const g = r && r.frames && r.frames[i], b = back || '';
+  if (!force && cv._g === g && cv._bg === b) return;
+  cv._g = g; cv._bg = b;
+  paintAt(cv.getContext('2d'), 0, 0, cv.width, r, i, back);
 }
 const back = () => bg === 'auto' ? R.bg : bg;
 let openApiDrawer = null;
@@ -36,22 +53,33 @@ function show() {
   fresh(); pos = 0; $('take').textContent = `${at + 1} / ${hist.length}`; $('hist').hidden = hist.length < 2; $('mname').textContent = R.title; mark(); $('undo').disabled = at <= 0; $('redo').disabled = at >= hist.length - 1; draw();
 }
 // 胶片：一整条匀速流过，首尾相接；正中固定的放映窗里就是正在放的画面
-const CELL = 98, PER = 0.42; let thumbs = [], slots = [], pos = 0, drag = null; const wrap = (k, n) => ((k % n) + n) % n;
+const CELL = 98, PER = 0.42; let slots = [], pos = 0, drag = null, stripW = 0, lastHx = null; const wrap = (k, n) => ((k % n) + n) % n;
 const cellsN = () => Math.max(2, Math.round(R.frames.length / C.FPS / PER)); // 一圈有几格，每格约 0.42 秒
-const thumb = k => { if (!thumbs[k]) { thumbs[k] = Object.assign(document.createElement('canvas'), { width: 96, height: 96 }); paint(thumbs[k], R, Math.floor(k * R.frames.length / cellsN()), back()); } return thumbs[k]; };
-const fresh = () => { thumbs = []; for (const s of slots) s.j = null; };
+const fresh = () => { for (const s of slots) { s.j = null; s.el._g = null; } };
 function layReel() {
-  const m = Math.ceil($('strip').clientWidth / CELL) + 3; if (slots.length === m) return;
-  slots = Array.from({ length: m }, () => { const el = Object.assign(document.createElement('canvas'), { width: 96, height: 96 }); return { el, j: null }; });
-  $('strip').replaceChildren(...slots.map(s => s.el)); if (R) reel();
+  stripW = $('strip').clientWidth;
+  const m = Math.ceil(stripW / CELL) + 3;
+  if (slots.length === m) { if (R && reelOn) reel(); return; }
+  for (const s of slots) { s.el.width = s.el.height = 0; }
+  slots = Array.from({ length: m }, () => { const el = Object.assign(document.createElement('canvas'), { width: 48, height: 48 }); return { el, j: null, tx: null }; });
+  $('strip').replaceChildren(...slots.map(s => s.el)); if (R && reelOn) reel();
+}
+function layHorizon() {
+  const top = $('top'), scr = $('screen');
+  if (!top || !scr) return;
+  const y = scr.getBoundingClientRect().top - top.getBoundingClientRect().top + scr.getBoundingClientRect().height * 44 / 48;
+  top.style.setProperty('--horizon', y.toFixed(2) + 'px');
 }
 function reel() {
+  if (!R || !slots.length) return;
   const n = cellsN(), m = slots.length, p = t / R.frames.length * n; pos = p + Math.round((pos - p) / n) * n; // 走最近的方向，过了结尾接着往前
-  const first = Math.floor(pos) - (m >> 1), mid = $('strip').clientWidth / 2 - CELL / 2;
-  $('reel').style.setProperty('--h', -Math.round(wrap(pos * CELL, 34)) + 'px'); // 齿孔跟着走
+  const first = Math.floor(pos) - (m >> 1), mid = stripW / 2 - CELL / 2, bk = back();
+  const hx = -Math.round(wrap(pos * CELL, 34));
+  if (hx !== lastHx) { lastHx = hx; const h = $('holes'); if (h) h.style.transform = `translate3d(${hx}px,0,0)`; } // 齿孔跟着走（纯合成层位移）
   for (let j = first; j < first + m; j++) { const s = slots[wrap(j, m)];
-    if (s.j !== j) { s.j = j; const x = s.el.getContext('2d'); x.clearRect(0, 0, 96, 96); x.drawImage(thumb(wrap(j, n)), 0, 0); }
-    s.el.style.transform = `translateX(${Math.round(mid + (j - pos) * CELL) + 3}px)`; }
+    if (s.j !== j) { s.j = j; const k = wrap(j, n); paint(s.el, R, Math.floor(k * R.frames.length / n), bk); }
+    const tx = Math.round(mid + (j - pos) * CELL) + 3;
+    if (s.tx !== tx) { s.tx = tx; s.el.style.transform = `translate3d(${tx}px,0,0)`; } }
 }
 const slide = px => { const L = R.frames.length; setPlay(false); t = wrap(t + px / CELL / cellsN() * L, L); draw(); };
 $('reel').onpointerdown = e => { drag = { x: e.clientX, from: e.clientX, moved: false }; };
@@ -60,16 +88,19 @@ addEventListener('pointerup', e => { const g = drag; drag = null; if (g && !g.mo
 addEventListener('pointercancel', () => { drag = null; });
 $('reel').addEventListener('wheel', e => { if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; e.preventDefault(); slide(e.deltaX); }, { passive: false });
 const dark = c => { const h = /^#[0-9a-f]{6}$/i.test(c || '') ? [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)) : null; return h ? h[0] * .3 + h[1] * .59 + h[2] * .11 < 128 : null; };
-let worn = '';
+let worn = '', topOn = true, reelOn = true;
 function scene0(sky, r) { // 片子的天和地铺满整个上半页，字色跟着深浅换
   const land = r.pal['~'] || '', key = sky + '|' + land; if (key === worn) return; worn = key;
   const st = $('top').style, put = (k, v) => v ? st.setProperty(k, v) : st.removeProperty(k), ink = c => dark(c) === null ? '' : dark(c) ? '#faf6ee' : '#141413';
   put('--set', sky); put('--setink', ink(sky)); put('--floor', land); put('--floorink', ink(land));
 }
+const frameIdx = () => { const L = R.frames.length; return ((Math.floor(t) % L) + L) % L; };
 function draw() {
-  if (busy || outro) return;
-  paint($('view'), R, Math.floor(t) % R.frames.length, back()); scene0(back(), R);
-  const f = Math.floor(t) % R.frames.length; reel(); paint($('gate'), R, f, back());
+  if (busy || outro || !R) return;
+  const f = frameIdx(), bk = back();
+  scene0(bk, R);
+  if (topOn) paint($('view'), R, f, bk);
+  if (reelOn) { reel(); paint($('gate'), R, f, bk); }
 }
 function setPlay(v) { outro = null; playing = v; $('play').classList.toggle('on', v); $('play').setAttribute('aria-label', v ? '暂停' : '播放'); }
 function push(script, prompt, keep) { hist = hist.slice(0, at + 1); hist.push({ script, prompt }); if (hist.length > 40) hist.shift(); at = hist.length - 1; if (!keep) setPlay(!still); show(); }
@@ -77,7 +108,11 @@ function push(script, prompt, keep) { hist = hist.slice(0, at + 1); hist.push({ 
 const TH = ClawdTheater.Theater(C); let outro = null; // 生成时的小剧场；outro 是收尾的一小段
 const finale = k => { if (!still) outro = { r: TH.clip(k), f: 0 }; };
 const onSet = (r, i, w) => { // 舞台和胶片放映窗一起演；换屋子时从中间往两边露出来
-  for (const id of ['view', 'gate']) { const cv = $(id); paint(cv, r, i, r.bg); if (w) { const x = cv.getContext('2d'), n = Math.round(w * 24) * cv.width / 48; x.fillStyle = r.bg || '#141413'; x.fillRect(0, 0, n, cv.height * 44 / 48); x.fillRect(cv.width - n, 0, n, cv.height * 44 / 48); } }
+  for (const id of ['view', 'gate']) {
+    if ((id === 'view' && !topOn) || (id === 'gate' && !reelOn)) continue;
+    const cv = $(id); paint(cv, r, i, r.bg, !!w);
+    if (w) { const x = cv.getContext('2d'), n = Math.round(w * 24) * cv.width / 48; x.fillStyle = r.bg || '#141413'; x.fillRect(0, 0, n, cv.height * 44 / 48); x.fillRect(cv.width - n, 0, n, cv.height * 44 / 48); cv._g = null; }
+  }
   scene0(r.bg, r);
 };
 function skit() { // 演一格；减少动态效果时每个状态只放一张定格
@@ -85,32 +120,55 @@ function skit() { // 演一格；减少动态效果时每个状态只放一张�
   const s = TH.tick(); onSet(s.r, s.i, s.wipe); if ($('name').textContent !== s.room) $('name').textContent = s.room;
 }
 let cards = [], wide = false, last = 0, clock = 0;
-const seen = new IntersectionObserver(es => es.forEach(e => { const c = cards.find(c => c.cv === e.target); if (c) { c.on = e.isIntersecting; if (c.on && !c.r) { c.r = C.render(c.script); paint(c.cv, c.r, Math.floor(c.r.frames.length / 2), c.r.bg); } } }), { rootMargin: '80px' });
+const stageIO = new IntersectionObserver(es => es.forEach(e => {
+  if (e.target === $('top')) { topOn = e.isIntersecting; if (topOn && R && !busy && !outro) paint($('view'), R, frameIdx(), back()); }
+  else if (e.target === $('reel')) { reelOn = e.isIntersecting; if (reelOn && R && !busy && !outro) { reel(); paint($('gate'), R, frameIdx(), back()); } }
+}), { rootMargin: '80px' });
+const seen = new IntersectionObserver(es => es.forEach(e => { const c = e.target._card; if (c) { c.on = e.isIntersecting; if (c.on && !c.r) { c.r = C.render(c.script); paint(c.cv, c.r, Math.floor(c.r.frames.length / 2), c.r.bg); } } }), { rootMargin: '80px' });
 function loop(now) {
-  const dt = Math.min(200, now - last); last = now; const c0 = Math.floor(clock * Clawd.FPS); clock += dt / 1000; const tick = Math.floor(clock * Clawd.FPS);
+  const dt = Math.max(0, Math.min(200, now - last)); last = now; const c0 = Math.floor(clock * C.FPS); clock += dt / 1000; const tick = Math.floor(clock * C.FPS);
   if (busy) { for (let n = c0; n < tick; n++) skit(); }
   else if (outro) { if (tick !== c0) { onSet(outro.r, outro.f, 0); outro.f += tick - c0; if (outro.f >= outro.r.frames.length) { outro = null; t = 0; draw(); } } }
-  else if (playing && R) { const a = Math.floor(t); t = (t + dt * C.FPS / 1000 * +$('speed').value) % R.frames.length; if (Math.floor(t) !== a) draw(); else reel(); }
-  if (tick !== c0) PAL.tick();
-  if (tick !== c0 && !still) for (const c of cards) if (c.on) paint(c.cv, c.r || (c.r = C.render(c.script)), tick % c.r.frames.length, c.r.bg);
+  else if (playing && R) { const L = R.frames.length, a = frameIdx(); t = ((t + dt * C.FPS / 1000 * +$('speed').value) % L + L) % L; if (frameIdx() !== a) draw(); else if (reelOn) reel(); }
+  if (tick !== c0 && topOn) PAL.tick();
+  if (tick !== c0 && !still) for (const c of cards) if (c.on) { const r = c.r || (c.r = C.render(c.script)), L = r.frames.length; paint(c.cv, r, ((tick % L) + L) % L, r.bg); }
   requestAnimationFrame(loop);
 }
+function invalidateAll() {
+  $('view')._g = null; $('gate')._g = null;
+  for (const s of slots) { s.j = null; s.el._g = null; }
+  for (const c of cards) c.cv._g = null;
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  last = performance.now();
+  invalidateAll();
+  if (PAL.redraw) PAL.redraw();
+  if (R && !busy && !outro) draw();
+  const tick = Math.floor(clock * C.FPS);
+  for (const c of cards) if (c.on && c.r) {
+    const L = c.r.frames.length;
+    paint(c.cv, c.r, still ? Math.floor(L / 2) : ((tick % L) + L) % L, c.r.bg, true);
+  }
+});
 
 // —— 作品架 ——
 function shelf() {
-  seen.disconnect(); cards = [];
+  seen.disconnect();
+  for (const c of cards) { c.cv.width = c.cv.height = 0; }
+  cards = [];
   const items = tab === 'ex' ? [...PRE.filter(p => p.show), ...PRE.filter(p => !p.show && !p.official), ...PRE.filter(p => p.official)].map(p => ({ prompt: p.prompt, script: p.script })) : mine;
   const q = $('find').value.trim().toLowerCase(), hit = q ? items.filter(it => (it.script.title + it.prompt).toLowerCase().includes(q)) : items, few = !wide && !q && hit.length > 24;
   $('empty').hidden = hit.length > 0; $('empty').textContent = q ? '没找到。要不让 Clawd 现拍一部？' : '还没有作品，去上面开拍第一部吧。';
   $('all').hidden = !few; $('all').textContent = `全部 ${hit.length} 部`;
   $('list').replaceChildren(...(few ? hit.slice(0, 18) : hit).map(it => {
-    const d = document.createElement('div'), b = document.createElement('button'), cv = Object.assign(document.createElement('canvas'), { width: 288, height: 288 }), h = document.createElement('b');
+    const d = document.createElement('div'), b = document.createElement('button'), cv = Object.assign(document.createElement('canvas'), { width: 48, height: 48 }), h = document.createElement('b');
     d.className = 'card'; h.textContent = it.script.title || '未命名'; b.title = it.prompt; d.script = it.script; b.append(cv, h);
     b.onclick = () => { if (busy) return; push(it.script, it.prompt); scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' }); };
     d.append(b);
     if (it.id) { const x = document.createElement('button'); x.className = 'x'; x.textContent = '×'; x.setAttribute('aria-label', '删除 ' + h.textContent);
       x.onclick = () => { if (x.dataset.sure) return drop(it.id); x.dataset.sure = 1; x.textContent = '删除？'; x.style.width = 'auto'; setTimeout(() => { delete x.dataset.sure; x.textContent = '×'; x.style.width = ''; }, 3000); }; d.append(x); }
-    const c = { cv, script: it.script }; cards.push(c); seen.observe(cv); return d;
+    const c = { cv, script: it.script }; cards.push(c); d._card = c; seen.observe(d); return d;
   })); mark();
 }
 const mark = () => [...$('list').children].forEach(d => d.classList.toggle('now', !!hist[at] && d.script === hist[at].script));
@@ -155,9 +213,9 @@ async function drop(id) {
 const ERR = { not_granted: '没有获得使用模型的许可，这次用关键词拼了一版。', bad_key: 'API 密钥无效或没有权限，请点右上角检查密钥。', rate_limited: '请求太频繁或用量到上限了，请稍后再试。', session_expired: '登录过期了，请重新登录。', refused: '模型不方便画这个，换个说法试试。', invalid_json: '这次的剧本没写完整，请再点一次。', empty_completion: '这次没有生成内容，请换个说法再试。', images_unavailable: '这里不能发送图片，没法自己挑毛病。' };
 async function sheetBlob() {
   const pick = groups.length <= 16 ? groups : Array.from({ length: 16 }, (_, i) => groups[Math.floor(i * groups.length / 16)]);
-  const S = 288, cv = Object.assign(document.createElement('canvas'), { width: S * 4, height: S * Math.ceil(pick.length / 4) }), x = cv.getContext('2d'), one = Object.assign(document.createElement('canvas'), { width: S, height: S });
-  pick.forEach((g, i) => { paint(one, R, g.i, R.bg || '#bcd1ca'); x.drawImage(one, i % 4 * S, Math.floor(i / 4) * S); x.strokeStyle = '#fff'; x.strokeRect(i % 4 * S, Math.floor(i / 4) * S, S, S); });
-  return new Promise(r => cv.toBlob(r, 'image/png'));
+  const S = 288, cv = Object.assign(document.createElement('canvas'), { width: S * 4, height: S * Math.ceil(pick.length / 4) }), x = cv.getContext('2d');
+  pick.forEach((g, i) => { const ox = i % 4 * S, oy = Math.floor(i / 4) * S; paintAt(x, ox, oy, S, R, g.i, R.bg || '#bcd1ca'); x.strokeStyle = '#fff'; x.strokeRect(ox, oy, S, S); });
+  return new Promise(r => cv.toBlob(b => { cv.width = cv.height = 0; r(b); }, 'image/png'));
 }
 const PAL = ClawdPal(C, $('pal'), still);
 const clap = () => { $('stick').classList.add('hit'); PAL.play('shock'); if (!busy) setTimeout(() => $('stick').classList.remove('hit'), 420); };
@@ -216,7 +274,7 @@ $('ask').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposi
 
 // —— 控制 ——
 $('play').onclick = $('view').onclick = () => setPlay(!playing);
-const step = d => { setPlay(false); const f = Math.floor(t) % R.frames.length, k = groups.findIndex(g => f >= g.i && f < g.i + g.n), g = groups[(k + d + groups.length) % groups.length]; t = g.i; draw(); };
+const step = d => { setPlay(false); const f = frameIdx(), k = groups.findIndex(g => f >= g.i && f < g.i + g.n), g = groups[(k + d + groups.length) % groups.length]; t = g.i; draw(); };
 addEventListener('keydown', e => { if (busy || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input,textarea,select,button,a,[role=dialog]')) return; if (e.key === ' ') { e.preventDefault(); setPlay(!playing); } else if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1); });
 $('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
 $('undo').onclick = () => { at--; show(); }; $('redo').onclick = () => { at++; show(); };
@@ -239,11 +297,11 @@ async function give(filename, data) {
   } catch (e) { say(e && e.code === 'declined' ? '已取消保存。' : '这里没能保存，请换到浏览器里打开再试。'); }
 }
 const fn = ext => `clawd-${(R.title || 'anim').replace(/[\\/:*?"<>|\s]+/g, '-')}.${ext}`;
-const frame = () => Math.floor(t) % R.frames.length;
+const frame = () => frameIdx();
 $('gif').onclick = () => { say('正在打包 GIF…'); setTimeout(() => give(fn('gif'), new Blob([C.gif(R, +$('size').value, back())], { type: 'image/gif' })), 30); };
 $('svg').onclick = () => give(fn('svg'), C.svg(R, frame(), back()));
-$('png').onclick = () => { const c = Object.assign(document.createElement('canvas'), { width: 960, height: 960 }); paint(c, R, frame(), back()); c.toBlob(b => give(fn('png'), b)); };
-$('sheet').onclick = () => { const S = 192, n = groups.length, k = Math.min(n, 12), c = Object.assign(document.createElement('canvas'), { width: S * k, height: S * Math.ceil(n / k) }), x = c.getContext('2d'), o = Object.assign(document.createElement('canvas'), { width: S, height: S }); groups.forEach((g, i) => { paint(o, R, g.i, back()); x.drawImage(o, i % k * S, Math.floor(i / k) * S); }); c.toBlob(b => give(fn('sheet.png').replace('.sheet', '-精灵图'), b)); };
+$('png').onclick = () => { const c = Object.assign(document.createElement('canvas'), { width: 960, height: 960 }); paintAt(c.getContext('2d'), 0, 0, 960, R, frame(), back()); c.toBlob(b => { c.width = c.height = 0; give(fn('png'), b); }); };
+$('sheet').onclick = () => { const S = 192, n = groups.length, k = Math.min(n, 12), c = Object.assign(document.createElement('canvas'), { width: S * k, height: S * Math.ceil(n / k) }), x = c.getContext('2d'); groups.forEach((g, i) => { paintAt(x, i % k * S, Math.floor(i / k) * S, S, R, g.i, back()); }); c.toBlob(b => { c.width = c.height = 0; give(fn('sheet.png').replace('.sheet', '-精灵图'), b); }); };
 
 // —— 比例图 ——
 { const r = C.render({ beats: [{ ms: 80 }] }), g = r.frames[0]; let s = '<rect x="-1" y="-1" width="26" height="18" fill="#faf9f5"/>';
@@ -338,6 +396,8 @@ async function loadFromUrl() {
 // —— 启动 ——
 function start(d) {
   new ResizeObserver(layReel).observe($('strip')); layReel();
+  const hObs = new ResizeObserver(layHorizon); hObs.observe($('screen')); hObs.observe($('top')); layHorizon();
+  stageIO.observe($('top')); stageIO.observe($('reel'));
   if (d && d.hist && d.hist.length) { hist = d.hist; at = Math.min(d.at | 0, hist.length - 1); $('ask').value = d.ask || ''; show(); }
   else { const top = PRE.filter(p => ['卡在烟囱里', '滚雪球', '冲浪翻车记', '月亮台灯', '考古大发现'].includes(p.script.title)), p = top[Math.floor(Math.random() * top.length)] || PRE[0]; push(p.script, p.prompt); }
   setPlay(playing); shelf(); requestAnimationFrame(n => { last = n; loop(n); });

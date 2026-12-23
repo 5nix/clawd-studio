@@ -355,3 +355,75 @@ test('Claude 官方接口默认多想一会儿，别家服务不擅自加参数'
   assert.equal(b({ OPENAI_API_KEY: 'k', CLAWD_MODEL: 'm' }).reasoning_effort, undefined);
   assert.equal(b({ OPENAI_API_KEY: 'k', CLAWD_MODEL: 'm', CLAWD_EFFORT: 'low' }).reasoning_effort, 'low');
 });
+
+test('GIF89a 编码：3 位短色值 bg 正确展开，超大色板不撞 LZW 码表', () => {
+  const C = require('../web/engine.js');
+  const R = C.render({ title: 'hex3', beats: [{ ms: 200 }, { ms: 200, armR: 'raise' }] });
+
+  // 1. 3-digit hex background (#fff -> [255,255,255], #0a5 -> [0,170,85])
+  const gWhite = C.gif(R, 1, '#fff');
+  assert.equal(Buffer.from(gWhite.subarray(0, 6)).toString('ascii'), 'GIF89a');
+  assert.deepEqual([...gWhite.subarray(13, 16)], [255, 255, 255]);
+
+  const gTeal = C.gif(R, 1, '#0a5');
+  assert.deepEqual([...gTeal.subarray(13, 16)], [0, 170, 85]);
+
+  // 2. >63 colors palette: bits must expand to 7 (GCT = 128) so indices never collide with LZW clear/eoi
+  const bigPal = {};
+  for (let i = 0; i < 70; i++) {
+    const ch = String.fromCharCode(0x21 + i);
+    bigPal[ch] = `#${(i * 3 % 256).toString(16).padStart(2, '0')}${(i * 7 % 256).toString(16).padStart(2, '0')}${(i * 11 % 256).toString(16).padStart(2, '0')}`;
+  }
+  const keys = Object.keys(bigPal);
+  const frame = new Array(16).fill('');
+  for (let i = 0; i < 16; i++) frame[i] = keys[i + 54]; // use indices >= 55..70 (> 63)
+  const fakeR = { W: 4, H: 4, pal: bigPal, frames: [frame, frame] };
+  const gBig = C.gif(fakeR, 1, '#123');
+  assert.equal(Buffer.from(gBig.subarray(0, 6)).toString('ascii'), 'GIF89a');
+  const gctBits = (gBig[10] & 7) + 1;
+  assert.equal(gctBits, 7, '70+1 colors should select 7-bit GCT (128 entries)');
+  assert.deepEqual([...gBig.subarray(13, 16)], [0x11, 0x22, 0x33]);
+  // Image descriptor starts after header(13) + GCT(128*3) + NETSCAPE(19) + GCE(8) = 424
+  const imgOff = 13 + (1 << gctBits) * 3 + 19 + 8;
+  assert.equal(gBig[imgOff], 0x2c, 'Image Descriptor marker');
+  assert.equal(gBig[imgOff + 10], 7, 'LZW min code size must match 7 bits');
+  assert.equal(gBig[gBig.length - 1], 0x3b, 'GIF trailer byte');
+});
+
+test('iOS WebKit 回归防护：无共享 buf putImageData+drawImage，无 explain 逐帧建 canvas', () => {
+  const root = path.join(__dirname, '..');
+  const app = fs.readFileSync(path.join(root, 'web', 'app.js'), 'utf8');
+  const index = fs.readFileSync(path.join(root, 'web', 'index.html'), 'utf8');
+  const explain = fs.readFileSync(path.join(root, 'web', 'explain.html'), 'utf8');
+  const kit = fs.readFileSync(path.join(root, 'web', 'kit.html'), 'utf8');
+  const pal = fs.readFileSync(path.join(root, 'web', 'pal.js'), 'utf8');
+
+  // web/app.js: no shared buf / putImageData / drawImage(buf), has direct paintAt + visibilitychange + dt floor
+  assert.ok(!/\bputImageData\b/.test(app), 'web/app.js must not use putImageData');
+  assert.ok(!/\bcreateImageData\b/.test(app), 'web/app.js must not use createImageData');
+  assert.ok(!/\bdrawImage\s*\(\s*buf\b/.test(app), 'web/app.js must not drawImage(buf)');
+  assert.match(app, /function paintAt\(/);
+  assert.match(app, /visibilitychange/);
+  assert.match(app, /Math\.max\(\s*0\s*,/);
+
+  // web/index.html: right-sized display canvases, no blanket will-change on strip slots, no giant 300vw pseudo-layer
+  assert.match(index, /id="view"\s+width="480"\s+height="480"/);
+  assert.match(index, /id="gate"\s+width="96"\s+height="96"/);
+  assert.ok(!/#strip canvas\{[^}]*will-change/.test(index), '#strip canvas must not carry blanket will-change');
+  assert.ok(!/width:\s*300vw/.test(index), '#screen::before giant 300vw layer should be removed');
+
+  // web/explain.html: paint() does not allocate a canvas, uses requestAnimationFrame instead of setInterval
+  const paintBlock = explain.match(/function paint\([\s\S]*?\n\}/);
+  assert.ok(paintBlock, 'explain.html paint() should exist');
+  assert.ok(!/createElement\s*\(\s*['"]canvas['"]\s*\)/.test(paintBlock[0]), 'explain.html paint() must not allocate <canvas>');
+  assert.ok(!/\bsetInterval\b/.test(explain), 'explain.html should use requestAnimationFrame instead of setInterval');
+  assert.match(explain, /requestAnimationFrame/);
+  assert.match(explain, /visibilitychange/);
+
+  // web/kit.html & web/pal.js: direct fillRect (no createImageData/putImageData), safe rAF/redraw
+  assert.ok(!/\bcreateImageData\b/.test(kit), 'kit.html must not allocate ImageData per frame');
+  assert.match(kit, /Math\.max\(\s*0\s*,/);
+  assert.match(kit, /visibilitychange/);
+  assert.ok(!/\bputImageData\b/.test(pal), 'pal.js should use direct fillRect');
+  assert.match(pal, /\bredraw\s*\(/);
+});

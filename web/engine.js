@@ -612,12 +612,18 @@ function merge(frames) { const o = []; let key = null; for (const g of frames) {
 
 // ---------- GIF 编码（透明、无限循环、24 fps 按 4/4/5 厘秒分配） ----------
 function gif(R, scale, bg) {
-  const keys = Object.keys(R.pal), idx = {}; keys.forEach((k, i) => idx[k] = i + 1);
-  const hex = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16));
-  const bits = keys.length + 1 > 32 ? 6 : 5, size = 1 << bits;
+  const keys = Object.keys(R.pal), idx = {};
+  const hex = h => {
+    const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(h || '').trim());
+    if (!m) return [0, 0, 0];
+    const s = m[1].length === 3 ? m[1].replace(/./g, c => c + c) : m[1];
+    return [0, 2, 4].map(i => parseInt(s.slice(i, i + 2), 16));
+  };
+  const bits = Math.max(2, Math.min(8, Math.ceil(Math.log2(Math.max(4, keys.length + 1))))), size = 1 << bits;
+  keys.forEach((k, i) => { if (i + 1 < size) idx[k] = i + 1; });
   const out = []; const u16 = v => out.push(v & 255, v >> 8);
   out.push(...[...'GIF89a'].map(c => c.charCodeAt(0))); u16(R.W * scale); u16(R.H * scale); out.push(0x80 | 0x70 | (bits - 1), 0, 0);
-  const pal = [bg ? hex(bg) : [255, 255, 255], ...keys.map(k => hex(R.pal[k]))]; while (pal.length < size) pal.push([0, 0, 0]);
+  const pal = [bg ? hex(bg) : [255, 255, 255], ...keys.slice(0, size - 1).map(k => hex(R.pal[k]))]; while (pal.length < size) pal.push([0, 0, 0]);
   pal.forEach(c => out.push(...c));
   out.push(0x21, 0xff, 11, ...[...'NETSCAPE2.0'].map(c => c.charCodeAt(0)), 3, 1, 0, 0, 0);
   let t = 0;

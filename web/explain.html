@@ -10,7 +10,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
 .band{padding:clamp(28px,4vw,60px) max(4vw,16px)}.in{max-width:1180px;margin:auto}.g{background:var(--stage)}
 h1{font-size:clamp(32px,5vw,50px);line-height:1.08;font-weight:900;margin:0 0 12px}h2{font-size:clamp(24px,3vw,32px);line-height:1.2;font-weight:900;margin:0 0 10px}h3{font-size:18px;margin:0 0 6px}
-p{margin:0 0 14px;max-width:62ch}canvas{image-rendering:pixelated;display:block;width:100%;aspect-ratio:1}
+p{margin:0 0 14px;max-width:62ch}canvas{image-rendering:crisp-edges;image-rendering:pixelated;display:block;width:100%;aspect-ratio:1}
 .hero{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(18px,4vw,52px);align-items:center;margin-top:20px}
 .script{background:var(--field);border:2px solid var(--ink);padding:12px;font-size:14px;line-height:1.5}
 .script div{padding:2px 8px;display:flex;gap:10px}.script div.on{background:var(--acc);color:#141413}.script b{flex:none;width:4.6em;font-weight:500}
@@ -68,19 +68,38 @@ table{width:100%;border-collapse:collapse;margin-top:8px}td,th{text-align:left;v
 <script>{
 const C=Clawd,$=i=>document.getElementById(i),still=matchMedia('(prefers-reduced-motion: reduce)').matches,base=CLAWD_PRESETS.find(p=>p.script.title==='送你花').script,copy=o=>JSON.parse(JSON.stringify(o));
 const hex=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));
-function paint(cv,r,i,mode=0){const b=Object.assign(document.createElement('canvas'),{width:48,height:48}),x=b.getContext('2d'),im=x.createImageData(48,48);let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;
- r.frames[i].forEach((k,n)=>{let c=k?[...hex(r.pal[k]),255]:mode?[188,209,202,255]:[0,0,0,0];if(mode)c=c.map((v,j)=>j>2?255:v*(1-mode)+rnd()*255*mode);im.data.set(c,n*4)});x.putImageData(im,0,0);
- const y=cv.getContext('2d');y.imageSmoothingEnabled=false;y.clearRect(0,0,cv.width,cv.height);y.drawImage(b,0,0,cv.width,cv.height)}
+function paint(cv,r,i,mode=0,force=false){
+ const g=r.frames[i],W=r.W||48,H=r.H||48,s=cv.width/W,y=cv.getContext('2d');
+ if(!mode&&!force&&cv._g===g)return;
+ cv._g=mode?null:g;
+ y.clearRect(0,0,cv.width,cv.height);
+ if(mode){
+  let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+  for(let n=0;n<W*H;n++){const k=g[n],c=k?hex(r.pal[k]):[188,209,202];
+   const cr=Math.round(c[0]*(1-mode)+rnd()*255*mode),cg=Math.round(c[1]*(1-mode)+rnd()*255*mode),cb=Math.round(c[2]*(1-mode)+rnd()*255*mode);
+   y.fillStyle=`rgb(${cr},${cg},${cb})`;y.fillRect((n%W)*s,Math.floor(n/W)*s,s,s)}
+  return;
+ }
+ let cur='';
+ for(let py=0;py<H;py++){const row=py*W,y0=py*s;
+  for(let px=0;px<W;){const k=g[row+px];if(!k){px++;continue}
+   let w=1;while(px+w<W&&g[row+px+w]===k)w++;
+   const col=r.pal[k];if(col){if(col!==cur){y.fillStyle=col;cur=col}y.fillRect(px*s,y0,w*s,s)}
+   px+=w}}
+}
 const ZH={windup:'背后摸索',half:'半睁眼',happy:'开心',big:'睁大眼',closed:'闭眼',normal:'正常眼神',winkR:'眨右眼',angry:'生气',walk1:'迈步',walk3:'换脚',dig:'蹬地',stand:'站直'};
 const line=b=>[b.do?ZH[b.do]+' ×'+b.times:'',ZH[b.eyes],ZH[b.legs],b.crouch?'蹲 '+b.crouch+' 格':'',b.tilt?'歪头':'',b.lookX>0?'看右边':b.lookX<0?'看左边':''].filter(Boolean).join('，')||'保持';
-let R,sc,f=0,hot=-1;
+let R,sc,f=0,hot=-1,on=true,last=0,acc=0;
 const MODS=[['原剧本',()=>{}],['花束 → 蛋糕',s=>s.props[0].s='cake'],['爱心 → 下雪',s=>s.fx[0].t='snow'],['开心 → 生气',s=>s.beats[7].eyes='angry']];
-function set(k){sc=copy(base);MODS[k][1](sc);R=C.render(sc);f=0;hot=-1;$('s').innerHTML=sc.beats.map(b=>`<div><b>${b.ms?b.ms+' 毫秒':'动作'}</b><span>${line(b)}</span></div>`).join('')+`<div><b>道具</b><span>${{bouquet:'花束',cake:'蛋糕'}[sc.props[0].s]}，第 3 拍出现</span></div><div><b>特效</b><span>${{hearts:'爱心',snow:'下雪'}[sc.fx[0].t]}，第 8 拍出现</span></div>`;[...$('b').children].forEach((e,i)=>e.setAttribute('aria-pressed',i===k));show()}
-function show(){const i=still?R.starts[7]+8:f%R.frames.length;paint($('v'),R,i);const h=R.beatOf[i];if(h!==hot){$('s').children[hot]?.classList.remove('on');$('s').children[h]?.classList.add('on');hot=h}}
+function set(k){sc=copy(base);MODS[k][1](sc);R=C.render(sc);f=0;acc=0;hot=-1;$('v')._g=null;$('s').innerHTML=sc.beats.map(b=>`<div><b>${b.ms?b.ms+' 毫秒':'动作'}</b><span>${line(b)}</span></div>`).join('')+`<div><b>道具</b><span>${{bouquet:'花束',cake:'蛋糕'}[sc.props[0].s]}，第 3 拍出现</span></div><div><b>特效</b><span>${{hearts:'爱心',snow:'下雪'}[sc.fx[0].t]}，第 8 拍出现</span></div>`;[...$('b').children].forEach((e,i)=>e.setAttribute('aria-pressed',i===k));show(true)}
+function show(force){const L=R.frames.length,i=still?R.starts[7]+8:((f%L)+L)%L;paint($('v'),R,i,0,force);const h=R.beatOf[i];if(h!==hot){$('s').children[hot]?.classList.remove('on');$('s').children[h]?.classList.add('on');hot=h}}
 MODS.forEach(([n],k)=>{const e=document.createElement('button');e.textContent=n;e.onclick=()=>set(k);$('b').append(e)});set(0);
-if(!still)setInterval(()=>{f++;show()},1000/C.FPS);
-const lane=(id,L)=>L.forEach(([t,d])=>{const e=document.createElement('div'),c=Object.assign(document.createElement('canvas'),{width:240,height:240}),s=document.createElement('small');s.textContent=t;e.append(c,s);$(id).append(e);d(c)});
+new IntersectionObserver(es=>{on=es[0].isIntersecting;if(on)show()}, {rootMargin:'80px'}).observe($('v'));
+if(!still)requestAnimationFrame(function tick(now){if(!last)last=now;const dt=Math.max(0,Math.min(200,now-last));last=now;if(on){acc+=dt;const n=Math.floor(acc*C.FPS/1000);if(n){acc-=n*1000/C.FPS;f=(f+n)%R.frames.length;show()}}requestAnimationFrame(tick)});
+const lanes=[];
+const lane=(id,L)=>L.forEach(([t,d])=>{const e=document.createElement('div'),c=Object.assign(document.createElement('canvas'),{width:240,height:240}),s=document.createElement('small');s.textContent=t;e.append(c,s);$(id).append(e);d(c);lanes.push(()=>d(c))});
 const O=C.render(base),K=O.starts[7]+10,only=o=>C.render({beats:[{ms:900,...o}]}),P=copy(base);P.fx=[];const Q=C.render(P);
-lane('n',[['一团随机噪点',c=>paint(c,O,K,1)],['隐约有个轮廓',c=>paint(c,O,K,.75)],['越来越清楚',c=>paint(c,O,K,.35)],['最终的像素，全由模型给出',c=>paint(c,O,K,.04)]]);
-lane('c',[['固定的身体，永远同一尺寸',c=>paint(c,only({}),0)],['按剧本摆姿势、换眼神',c=>paint(c,only({eyes:'happy',bob:1,tilt:1}),6)],['道具贴到手上',c=>paint(c,Q,K)],['加上特效，这一格完成',c=>paint(c,O,K)]]);
+lane('n',[['一团随机噪点',c=>paint(c,O,K,1,true)],['隐约有个轮廓',c=>paint(c,O,K,.75,true)],['越来越清楚',c=>paint(c,O,K,.35,true)],['最终的像素，全由模型给出',c=>paint(c,O,K,.04,true)]]);
+lane('c',[['固定的身体，永远同一尺寸',c=>paint(c,only({}),0,0,true)],['按剧本摆姿势、换眼神',c=>paint(c,only({eyes:'happy',bob:1,tilt:1}),6,0,true)],['道具贴到手上',c=>paint(c,Q,K,0,true)],['加上特效，这一格完成',c=>paint(c,O,K,0,true)]]);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;last=performance.now();acc=0;show(true);lanes.forEach(fn=>fn())});
 }</script></body></html>
